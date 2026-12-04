@@ -73,7 +73,7 @@ const STORY=[
 const TIPS=[
  [[{h:'How to serve'},'Tap things in order and your server walks to each. Red numbers show the queue. Undo removes the last tap. Tap the server to cancel them all.','Orders: tap Cups, then the flavours in the customer bubble, then the customer. A wrong cup goes in the Trash.','Hearts are patience. Happier customers tip more.',{demo:'serve'}],
   [{h:'How to make gelato'},'Tap the Batch freezer and pick a flavour. When it shows !, tap it again to take the tray, then tap the Chiller.','Take the tray out while the bar is green and tap the matching tub to refill it. Too early is too soft. Too late and it freezes too hard and must go in the Trash.',{demo:'gelato'}],
-  [{h:'Before you open'},'The shop opens at 10:00. Tubs will not last the day, so use the quiet time before opening to get a batch going.']],
+  [{h:'Before you open'},'The shop opens at 10:00. Tubs will not last the day, so use the quiet time before opening to get a batch going.','Tip: tap the floor behind the counter to walk there without picking anything up. Use it to stand ready by the cups or the tubs while customers walk in.']],
  [[{h:'New today: tastings'},'Some customers want a taste first. Their bubble says taste and shows a red dot.','With empty hands tap that flavour, then the customer. After tasting they order as usual.',{demo:'taste'}]],
  [[{h:'New today: the bin'},'Stracciatella joins the display. Its tub starts low, so make a batch before opening.','Customers now drop their cups in the bin outside. When it is full everyone loses patience faster. Tap the bin to empty it. It is a long walk, so pick your moment.',{demo:'bin'}]],
  [[{h:'New today: greedy tasters'},'Strawberry joins the display. Its tub starts low too.','Customers in yellow hats want several tastes, shown as several red dots, each a different flavour. They get cross if kept waiting between spoons.',{demo:'hog'}]],
@@ -181,7 +181,7 @@ function pay(c){const tip=Math.max(0,Math.floor(c.p)),v=3*c.order.length+(c.top?
  c.cup=!!G.C.bin&&c.cont==='cup';c.ate=c.cont;if(c.kind==='alien'){G.alienGood++;c.say='Sufficient. For now.';c.sayT=2.5}else if(Math.random()<.3){c.say=HINTS[ri(HINTS.length)];c.sayT=3.2}leave(c,false)}
 
 /* ---------- player ---------- */
-function pt(a){if(a.k==='tub')return L.tubs[a.i];if(a.k==='chill')return L.chill[a.i];if(a.k==='spot')return L.spots[a.i];return L[a.k]}
+function pt(a){if(a.k==='walk')return{px:a.x,py:116,x:a.x-8,y:106,w:12,h:8};if(a.k==='tub')return L.tubs[a.i];if(a.k==='chill')return L.chill[a.i];if(a.k==='spot')return L.spots[a.i];return L[a.k]}
 function pathTo(x,y){const P=G.P,b=P.y<160,tb=y<160;if(b&&!tb)return[L.gate,L.gateF,{x,y}];if(!b&&tb)return[L.gateF,L.gate,{x,y}];return[{x,y}]}
 function perform(a){const P=G.P,h=P.hands;
  switch(a.k){
@@ -328,7 +328,7 @@ function drawCust(c){person(c.x,c.y,c.col,c.dir,c.st==='line'&&G.line.indexOf(c)
  if(c.st==='leave'&&c.cup)cup(c.x+6,c.y-14,[]);else if(c.st==='leave'&&c.ate==='cone'&&c.leg===0)cone(c.x+6,c.y-14,[]);
  if(c.say&&c.sayT>0)speech(c.x,c.y-62,c.say)}
 function drawBadges(){const all=[];if(G.P.act)all.push(G.P.act.a);all.push(...G.q);const seen={};
- all.forEach((a,i)=>{const k=a.k+(a.i??'');const n=seen[k]=(seen[k]||0)+1;let x,y;
+ all.forEach((a,i)=>{const k=a.k+(a.i??a.x??'');if(a.k==='walk'){R(a.x-4,117,8,2,'#d7263d');R(a.x-1,114,2,8,'#d7263d')}const n=seen[k]=(seen[k]||0)+1;let x,y;
   if(a.k==='spot'){x=L.spots[a.i].cx+12;y=196}else{const r=pt(a);x=r.x+r.w-2;y=r.y+2}
   x+= (n-1)*9;ctx.fillStyle='#d7263d';ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();T(String(i+1),x,y+.5,8,'#fff','center',1)})}
 function drawHUD(){R(-OX-1,0,VW+2,16,'#2a1a2e');
@@ -409,7 +409,8 @@ function tap(x,y){
  const t=targetAt(x,y);
  if(t){if(t.k==='freezer'&&G.fz.st==='idle'&&!G.q.some(a=>a.k==='freezer'&&a.f!=null)&&!(G.P.act&&G.P.act.a.k==='freezer'&&G.P.act.a.f!=null)){G.picker=true;return}
   if(G.q.length>=QMAX){fail('Queue full');return}G.q.push(t);return}
- const P=G.P;if(Math.abs(x-P.x)<12&&y>P.y-44&&y<P.y+4){G.q=[];if(P.act&&P.act.st==='walk'){P.act=null;P.path=[]}fx(P.x,P.y-44,'Cancelled','#fdeee0')}
+ const P=G.P;if(Math.abs(x-P.x)<12&&y>P.y-44&&y<P.y+4){G.q=[];if(P.act&&P.act.st==='walk'){P.act=null;P.path=[]}fx(P.x,P.y-44,'Cancelled','#fdeee0');return}
+ if(y>=86&&y<=140&&x>=6&&x<=474){if(G.q.length>=QMAX){fail('Queue full');return}G.q.push({k:'walk',x:Math.max(16,Math.min(464,Math.round(x)))})}
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();tap((e.clientX-r.left)/r.width*VW-OX,(e.clientY-r.top)/r.height*H)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&SCENE==='day')G.paused=true});
