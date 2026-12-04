@@ -74,7 +74,7 @@ const DEMOS={
  hog:{t:[{ic:'cust',taste:2,sl:3,hog:1,nt:1},{ic:'tub',f:2},{ic:'cust',taste:2,sl:3,hog:1},{ic:'cust',taste:0,sl:2,hog:1,nt:1},{ic:'cust',taste:3,sl:1,hog:1,nt:1},{ic:'cust',order:[2,0],hog:1,nt:1}],c:['Three red dots means three tastes','With empty hands, tap that flavour','Tap the customer to give the taste','Two to go, and a different flavour each time','One to go. Keep the spoons coming','Then they order as usual']}};
 let NOW=0,DEMO0=0;
 function demoIcon(t,cx,cy){
- if(t.ic==='cups'){R(cx-19,cy-17,38,34,'#e9d3b8');cup(cx-8,cy+10,[],1.4);cup(cx+8,cy+10,[],1.4)}
+ if(t.ic==='cups'){R(cx-19,cy-17,38,34,'#e9d3b8');cup(cx,cy+11,[],2.4)}
  else if(t.ic==='tub'){R(cx-15,cy-9,30,20,'#9aa4ad');R(cx-13,cy-7,26,16,'#5d666f');const h=t.full?16:10;R(cx-13,cy+9-h,26,h,FL[t.f].c);T(FL[t.f].a,cx,cy+16,7,'#3b2a22','center')}
  else if(t.ic==='fz'){R(cx-13,cy-16,26,32,'#b9c2cc');R(cx-13,cy-16,26,3,'#8d97a3');ctx.fillStyle=t.f!=null?FL[t.f].c:'#e7eef4';ctx.beginPath();ctx.arc(cx,cy-1,8,0,7);ctx.fill();ctx.strokeStyle='#6f7984';ctx.lineWidth=1.5;ctx.stroke();if(t.done){rr(cx+7,cy-20,11,11,2,'#ffd34d','#3b2a22');T('!',cx+12.5,cy-14,8,'#3b2a22','center')}}
  else if(t.ic==='pick'){FL.slice(0,4).forEach((f,i)=>{const x=cx-9+(i%2)*18,y=cy-8+Math.floor(i/2)*16;if(i===t.f){ctx.strokeStyle='#d7263d';ctx.lineWidth=1.5;ctx.strokeRect(x-8,y-7,16,15)}scoop(x,y,i,5)})}
