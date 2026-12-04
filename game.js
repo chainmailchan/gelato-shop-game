@@ -18,7 +18,7 @@ const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
 const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v20';
+const VER='v21';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -258,7 +258,7 @@ function update(dt){
 
 /* ---------- drawing ---------- */
 function scoop(x,y,f,r){ctx.fillStyle=FL[f].c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(FL[f].sp){ctx.strokeStyle='#b9ad96';ctx.lineWidth=1;ctx.stroke()}ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(Math.round(x-r+1),Math.round(y+r-2),r*2-2,1);if(FL[f].sp){R(x-2,y-1,1,1,'#3b2a22');R(x+1,y+1,1,1,'#3b2a22');R(x,y-3,1,1,'#3b2a22')}}
-function cup(x,y,s,k){k=k||1;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-5*k,y-8*k);ctx.lineTo(x+5*k,y-8*k);ctx.lineTo(x+3*k,y);ctx.lineTo(x-3*k,y);ctx.fill();R(x-5*k,y-8*k,10*k,Math.max(1,k),'#d7263d');
+function cup(x,y,s,k){k=k||1;ctx.fillStyle='#3d9bd6';ctx.beginPath();ctx.moveTo(x-5*k,y-8*k);ctx.lineTo(x+5*k,y-8*k);ctx.lineTo(x+3*k,y);ctx.lineTo(x-3*k,y);ctx.fill();R(x-5*k,y-8*k,10*k,Math.max(1,k),'#1f5f8f');R(x-3.6*k,y-4.5*k,7.2*k,Math.max(1,k),'#bfe3f7');
  const pos=[[0,-11],[-3.5,-16],[3.5,-16]];s.forEach((f,i)=>scoop(x+pos[i][0]*k,y+pos[i][1]*k,f,4*k))}
 function sprinkle(x,y,k){[[-2,-1,'#f4dc5a'],[1,-2,'#5ac8f4'],[2,1,'#ffffff'],[-1,1,'#ff7ab0'],[0,-3,'#8fe38f']].forEach(p=>R(x+p[0]*k,y+p[1]*k,Math.max(1,k),Math.max(1,k),p[2]))}
 function cone(x,y,s,k,top){k=k||1;ctx.fillStyle='#d9a25a';ctx.beginPath();ctx.moveTo(x-4.5*k,y-9*k);ctx.lineTo(x+4.5*k,y-9*k);ctx.lineTo(x,y+1*k);ctx.fill();ctx.strokeStyle='#b07a35';ctx.lineWidth=Math.max(.6,.6*k);ctx.beginPath();ctx.moveTo(x-2*k,y-9*k);ctx.lineTo(x+1.5*k,y-3*k);ctx.moveTo(x+2*k,y-9*k);ctx.lineTo(x-1.5*k,y-3*k);ctx.stroke();
@@ -302,7 +302,7 @@ function drawBack(){
  else{rr(150,28,118,30,4,'#d7263d');T('GELATERIA',209,39,10,'#fff6e8','center',1);T('Day '+(G.d+1),209,51,8,'#ffd6dc','center')}
  drawClock();
  // cups
- const c=L.cups;R(c.x,c.y+c.h-4,c.w,4,'#8a5a3c');for(let i=0;i<4;i++){const cx=c.x+8+i*6;for(let j=0;j<3;j++){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(cx-5,c.y+c.h-10-j*9);ctx.lineTo(cx+5,c.y+c.h-10-j*9);ctx.lineTo(cx+3,c.y+c.h-4-j*9);ctx.lineTo(cx-3,c.y+c.h-4-j*9);ctx.fill();R(cx-5,c.y+c.h-10-j*9,10,1,'#d7263d')}}
+ const c=L.cups;R(c.x,c.y+c.h-4,c.w,4,'#8a5a3c');for(let i=0;i<4;i++){const cx=c.x+8+i*6;for(let j=0;j<3;j++){ctx.fillStyle='#3d9bd6';ctx.beginPath();ctx.moveTo(cx-5,c.y+c.h-10-j*9);ctx.lineTo(cx+5,c.y+c.h-10-j*9);ctx.lineTo(cx+3,c.y+c.h-4-j*9);ctx.lineTo(cx-3,c.y+c.h-4-j*9);ctx.fill();R(cx-5,c.y+c.h-10-j*9,10,1,'#1f5f8f')}}
  T('Cups',c.x+c.w/2,c.y-4,8,'#5a3a28','center');
  // trash
  const t=L.trash;R(t.x+2,t.y+4,t.w-4,t.h-4,'#7d8590');R(t.x,t.y,t.w,5,'#5c636c');R(t.x+6,t.y+9,2,14,'#6a717b');R(t.x+14,t.y+9,2,14,'#6a717b');T('Trash',t.x+t.w/2,t.y-5,8,'#5a3a28','center');
