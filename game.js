@@ -13,12 +13,12 @@ let MODE='relaxed';
 const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:166,py:116},top:{x:300,y:110,w:26,h:30,px:313,py:116},trash:{x:68,y:54,w:24,h:28,px:80,py:116},
  freezer:{x:286,y:24,w:54,h:60,px:313,py:116},chill:[{x:348,y:24,w:58,h:60,px:377,py:116},{x:412,y:24,w:58,h:60,px:441,py:116}],
  tubs:[],
- esp:{x:226,y:108,w:28,h:32,px:240,py:116},
+ esp:{x:226,y:108,w:28,h:32,px:240,py:116},radio:{x:150,y:112,w:30,h:28,px:165,py:116},
  spots:[{cx:364,cy:228,px:364,py:116},{cx:436,cy:228,px:436,py:116}],
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
 const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v19';
+const VER='v20';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -87,7 +87,9 @@ const ENDING2=[[{h:'After closing'},'Three coats. Three empty cones. The tallest
  [{h:'End of chapter 2'},'"What does home taste like?" you ask.','"Warm," they say, together.','You look at the blast chiller. The blast chiller offers no suggestions.']];
 const ENDING=[[{h:'Closing time'},'The two in coats wait until the shop is empty. Then they take off their sunglasses. Their eyes glow like pilot lights.','"We come from a very warm place," says one. "We were sent to decide whether this planet is worth keeping."','"Your shop has bought it some time."'],
  [{h:'End of chapter 1'},'"Others will come. They will want more flavours. More shops. More cold."','They leave a tip in coins that are warm to the touch and not from any country you know.','Earth survives, for now. You are going to need a bigger freezer.']];
+TIPS[1].push([{h:'New today: the radio'},'Queue getting grumpy? Tap the Radio on the counter. For about ten seconds, music slowly refills the hearts of everyone waiting in the queue.','Then the radio needs a rest before it will play again. The yellow bar shows when it is ready.',{demo:'radio'}]);
 const DEMOS={
+ radio:{t:[{ic:'q',h:1,nt:1},{ic:'radio'},{ic:'q',h:3,nt:1},{ic:'radio',cd:1,nt:1}],c:['Hearts running low in the queue','Tap the Radio','Music refills hearts while it plays','Then it rests until the bar fills'],},
  serve:{t:[{ic:'cups'},{ic:'tub',f:0},{ic:'tub',f:1},{ic:'cust',order:[0,1]}],c:['Tap Cups to take a cup','Tap a flavour to scoop it','Tap the next flavour','Tap the customer to hand it over']},
  gelato:{t:[{ic:'fz'},{ic:'pick',f:0},{ic:'fz',f:0,done:1},{ic:'chill',f:0,p:.5},{ic:'chill',f:0,p:1,ok:1},{ic:'tub',f:0,full:1}],c:['Tap the Batch freezer','Pick a flavour','When it shows !, tap it to take the tray','Tap the Chiller to put the tray in','Tap it again while the bar is green','Tap the matching tub to refill it']},
  taste:{t:[{ic:'cust',taste:1,sl:1,nt:1},{ic:'tub',f:1},{ic:'cust',taste:1,sl:1},{ic:'cust',order:[1,0],nt:1}],c:['The bubble says taste, with one red dot','With empty hands, tap that flavour','Tap the customer to give the taste','Now they order as usual']},
@@ -104,6 +106,8 @@ function demoIcon(t,cx,cy){
  else if(t.ic==='top'){jar(cx,cy+14,1.5)}
  else if(t.ic==='sun'){sun(cx,cy,9)}
  else if(t.ic==='esp'){espm(cx,cy+15,1.4)}
+ else if(t.ic==='radio'){radio(cx,cy+13,1.4,t.on,t.cd);if(t.cd)bar(cx-14,cy+15,28,.4,'#ffd34d')}
+ else if(t.ic==='q'){ctx.save();ctx.beginPath();ctx.rect(cx-21,cy-19,42,38);ctx.clip();person(cx-9,cy+26,'#4f7cac',1,0,'norm');person(cx+9,cy+26,'#c0587e',1,0,'norm');ctx.restore();for(let i=0;i<4;i++){heart(cx-19+i*4.5,cy-14,i<t.h);heart(cx+1+i*4.5,cy-14,i<t.h)}}
  else if(t.ic==='cups'){R(cx-19,cy-17,38,34,'#e9d3b8');cup(cx,cy+11,[],2.4)}
  else if(t.ic==='tub'){R(cx-15,cy-9,30,20,'#9aa4ad');R(cx-13,cy-7,26,16,'#5d666f');const h=t.full?16:t.low?4:10;R(cx-13,cy+9-h,26,h,FL[t.f].c);T(FL[t.f].a,cx,cy+16,7,'#3b2a22','center')}
  else if(t.ic==='fz'){R(cx-13,cy-16,26,32,'#b9c2cc');R(cx-13,cy-16,26,3,'#8d97a3');ctx.fillStyle=t.f!=null?FL[t.f].c:'#e7eef4';ctx.beginPath();ctx.arc(cx,cy-1,8,0,7);ctx.fill();ctx.strokeStyle='#6f7984';ctx.lineWidth=1.5;ctx.stroke();if(t.done){rr(cx+7,cy-20,11,11,2,'#ffd34d','#3b2a22');T('!',cx+12.5,cy-14,8,'#3b2a22','center')}}
@@ -134,7 +138,7 @@ function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]
   tubs,tubMax:tm,hard:[22,34,46][lv('window')],spd:SPD*[1,1.15,1.3,1.45][lv('shoes')],drain:M.drain*[1,.85,.7][lv('comfy')],nChill:lv('chill2')?2:1,churn:[4,2.5,1.8][lv('turbo')],helper:lv('helper'),helpT:0,
   fz:{st:'idle',f:-1,t:0},chill:[null,null],bin:0,binMax:[8,14,20][lv('bin')],litter:0,
   P:{x:200,y:116,dir:1,path:[],hands:null,act:null,t:0},q:[],cust:[],line:[],spawnT:1,fx:[],picker:false,
-  aliens:0,alienGood:0,alienBad:0,heatT:0,N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
+  aliens:0,alienGood:0,alienBad:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
 function begin(d){mkDay(d);PAGES=[STORY[d],...TIPS[d]].map((p,i)=>i===0?[{h:d>0&&d%5===0?'Chapter '+(d/5+1)+', day '+(d+1):'Day '+(d+1)},...p]:p);PAGES[PAGES.length-1]=[...PAGES[PAGES.length-1],'Goal today: $'+G.goal+' by 18:00 ($'+G.expert+' for two stars).'];PG=0;DEMO0=NOW;AFTER=()=>{SCENE='day'};SCENE='pages'}
 function updAsst(dt){const N=G.N,c=N.c,ok=c&&c.st==='sample'&&c.taste<=0&&c.spot!=null&&G.cust.includes(c);
  const go=(tx,ty)=>{const dx=tx-N.x,dy=ty-N.y,d=Math.hypot(dx,dy),st=150*dt;if(Math.abs(dx)>1)N.dir=dx>0?1:-1;N.w+=dt;if(d<=st){N.x=tx;N.y=ty;return true}N.x+=dx/d*st;N.y+=dy/d*st;return false};
@@ -214,6 +218,7 @@ function perform(a){const P=G.P,h=P.hands;
   if(c.st==='sample'){if(h&&h.t==='spoon'&&c.taste<=0){if(h.f===c.sf){c.sl--;c.p=Math.min(c.pm,c.p+1);c.taste=.8;fx(c.x,c.y-104,'+1 heart','#ff9aa8',.9)}else{fail('Not that flavour');c.p-=.4}P.hands=null}else fail(c.taste>0?'Still tasting':'Wants a taste first')}
   else{if(h&&h.t==='cup'&&h.s.length){if(same(h,c)){P.hands=null;c.acc=(c.acc||0)+3*c.order.length+(c.top?1:0)+(c.aff?2:0);c.hadCup=c.hadCup||c.cont==='cup';if(c.extra&&c.extra.length){Object.assign(c,c.extra.shift());c.p=Math.min(c.pm,c.p+.6);fx(c.x,c.y-104,'One more to go','#bff5a0',1.2)}else pay(c)}else{fail('Wrong order');c.p-=.7}}else fail('Needs their cup')}
   break}
+ case'radio':if(G.radio.on>0)fail('Already playing');else if(G.radio.cd>0)fail('Radio needs a rest');else{G.radio.on=10;G.radio.cd=35;fx(P.x,P.y-46,'Music on','#bff5a0',1)}break;
  case'trash':if(h)P.hands=null;else fail('Nothing to bin');break;
  case'freezer':{const F=G.fz;
   if(a.f!=null){if(F.st!=='idle')fail('Freezer busy');else{F.st='churn';F.f=a.f;F.t=0}}
@@ -243,6 +248,7 @@ function update(dt){
   if(G.clock>=1080){G.clock=1080;G.phase='closing';G.banner={s:'Closing time. Serve the last guests.',t:2}}}
  else if(G.phase==='closing'){G.closeT+=dt;if(!G.cust.length||G.closeT>45)endDay()}
  if(G.C.asst)updAsst(dt);
+ if(G.radio.on>0){G.radio.on-=dt;G.cust.forEach(c=>{if(c.st==='line')c.p=Math.min(c.pm,c.p+.25*dt)})}else if(G.radio.cd>0)G.radio.cd-=dt;
  if(G.fz.st==='churn'){G.fz.t+=dt;if(G.fz.t>=G.churn)G.fz.st='done'}
  if(G.helper&&G.C.bin&&G.bin>=G.binMax){G.helpT+=dt;if(G.helpT>2.5){G.bin=0;G.litter=0;G.helpT=0;fx(L.bin.x+15,L.bin.y-12,'Helper emptied the bin','#bff5a0',1.6)}}else G.helpT=0;
  G.chill.forEach(s=>{if(s)s.t+=dt});
@@ -259,6 +265,9 @@ function cone(x,y,s,k,top){k=k||1;ctx.fillStyle='#d9a25a';ctx.beginPath();ctx.mo
  const pos=[[0,-12],[-3.5,-16.5],[3.5,-16.5]];s.forEach((f,i)=>scoop(x+pos[i][0]*k,y+pos[i][1]*k,f,4*k));if(top)s.forEach((f,i)=>sprinkle(x+pos[i][0]*k,y+pos[i][1]*k,k))}
 function espm(x,y,k){R(x-10*k,y-22*k,20*k,22*k,'#5b5f6a');R(x-10*k,y-22*k,20*k,5*k,'#3a3d46');R(x-7*k,y-20*k,2*k,2*k,'#ff5a5a');R(x-4*k,y-13*k,8*k,3*k,'#22242a');R(x-1*k,y-10*k,2*k,2*k,'#22242a');R(x-3*k,y-6*k,6*k,5*k,'#fff');R(x-3*k,y-6*k,6*k,1.5*k,'#4a2a16');R(x-10*k,y-1*k,20*k,1.5*k,'#3a3d46');const a=NOW*3;R(x-1*k+Math.sin(a)*k,y-26*k,1.5*k,2*k,'#cfd3da');R(x+2*k+Math.sin(a+2)*k,y-29*k,1.5*k,2*k,'#cfd3da')}
 function mug(x,y,k){const m='#8fa3b5';R(x-4*k,y-6*k,8*k,6*k,m);R(x-4*k,y-6*k,8*k,2*k,'#4a2a16');R(x+4*k,y-5*k,2*k,1*k,m);R(x+5*k,y-5*k,1*k,3*k,m);R(x+4*k,y-2.5*k,2*k,1*k,m);R(x-5*k,y,10*k,1*k,'#6f8496');const a=NOW*3;R(x-2*k+Math.sin(a)*k,y-10*k,1.2*k,2.5*k,'#9aa0a8');R(x+1.5*k+Math.sin(a+2)*k,y-12*k,1.2*k,2.5*k,'#9aa0a8')}
+function note(x,y,c){R(x,y-6,1.5,6,c);R(x-2.5,y-1,4,2.5,c);R(x,y-6,4,1.5,c)}
+function radio(x,y,k,on,cd){const j=on?Math.round(Math.sin(NOW*14)):0;R(x-10*k,y-13*k+j,20*k,13*k,'#a0522d');R(x-10*k,y-13*k+j,20*k,2*k,'#7a3d20');ctx.fillStyle='#3b2a22';ctx.beginPath();ctx.arc(x-4*k,y-5.5*k+j,3.6*k,0,7);ctx.fill();R(x+2*k,y-9*k+j,6*k,2*k,'#f6e3a8');R(x+2*k,y-5*k+j,2*k,2*k,on?'#6bd46b':cd>0?'#8a8a8a':'#ffd34d');R(x+6*k,y-21*k+j,1*k,8*k,'#6f7984');
+ if(on)for(let i=0;i<3;i++){const t=(NOW*.9+i/3)%1;ctx.globalAlpha=1-t;note(x-8*k+i*8*k+Math.sin(NOW*3+i)*2,y-16*k-t*16*k,'#d7263d');ctx.globalAlpha=1}}
 function holder(x,y,s,cont,top,k,aff){if(cont==='cone')cone(x,y,s,k,top);else{cup(x,y,s,k);if(aff){const q=k||1;R(x-5*q,y-8*q,10*q,2*q,'#4a2a16');R(x-2.5*q,y-6*q,1*q,2*q,'#4a2a16')}if(top){const pos=[[0,-11],[-3.5,-16],[3.5,-16]];s.forEach((f,i)=>sprinkle(x+pos[i][0]*(k||1),y+pos[i][1]*(k||1),k||1))}}}
 function jar(x,y,k){k=k||1;R(x-7*k,y-16*k,14*k,16*k,'#dfeef8');R(x-6*k,y-11*k,12*k,10*k,'#fff6e8');[[-4,-9,'#f4dc5a'],[0,-8,'#ff7ab0'],[3,-10,'#5ac8f4'],[-2,-5,'#8fe38f'],[2,-4,'#ff7ab0'],[-4,-3,'#5ac8f4'],[1,-6,'#f4dc5a']].forEach(p=>R(x+p[0]*k,y+p[1]*k,Math.max(1,1.5*k),Math.max(1,1.5*k),p[2]));R(x-8*k,y-19*k,16*k,4*k,'#d7263d')}
 function sun(x,y,r){ctx.fillStyle='#ffc93c';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();for(let i=0;i<8;i++){const a=i*Math.PI/4+NOW*.6;R(x+Math.cos(a)*(r+4)-1,y+Math.sin(a)*(r+4)-1,2,2,'#ffc93c')}}
@@ -328,6 +337,7 @@ function drawCounter(){
   else if(Math.sin(G.t*6)>0)T('empty',t.x+t.w/2,t.y+t.h/2+2,8,'#ff9aa8','center',1);
   R(t.x+(t.w>30?4:0),t.y+t.h+1,t.w-(t.w>30?8:0),7,'#fff6e8');T(t.w>30?FL[i].a+' '+n:FL[i].a,t.x+t.w/2,t.y+t.h+5,t.w>30?8:7,'#3b2a22','center',1);if(t.w<=30&&n>0)T(String(n),t.x+t.w/2,t.y+9,8,FL[i].sp||i===4?'#3b2a22':'#fff','center',1)});
  if(G.C.top){jar(313,140,1.2);T('Sprinkles',313,113,7,'#5a3a28','center')}
+ if(G.d>=1){const r=G.radio;radio(165,140,1.1,r.on>0,r.cd);T('Radio',165,113,7,'#5a3a28','center');if(r.on<=0&&r.cd>0)bar(153,143,24,1-r.cd/35,'#ffd34d')}
  if(G.C.aff){espm(240,140,1.1);T('Espresso',240,108,7,'#5a3a28','center')}
  // till
  R(340,128,24,12,'#3b2a22');R(342,124,20,6,'#5a4a50');R(344,125,6,2,'#8fe38f');
@@ -345,6 +355,7 @@ function drawPlayer(){const P=G.P,moving=P.act&&P.act.st==='walk';person(P.x,P.y
   else{R(hx-9,hy-4,18,7,'#a9b2ba');R(hx-8,hy-6,16,5,FL[h.f].c);if(h.q==='hard'){ctx.fillStyle='rgba(210,240,255,.8)';ctx.fillRect(hx-9,hy-7,18,10)}T(h.q==='ready'?'ready':h.q==='soft'?'soft':'hard',hx,hy-12,7,h.q==='ready'?'#2f8a2f':'#2c6fa0','center',1)}}}
 function drawCust(c){person(c.x,c.y,c.col,c.dir,c.st==='line'&&G.line.indexOf(c)>=0?c.bob*0:c.bob,c.kind);
  if(c.st==='line'||c.st==='sample'||c.st==='order'||c.st==='toSpot')for(let i=0;i<4;i++)heart(c.x-11+i*6,c.y-52,c.p>=i+.5);
+ if(c.st==='line'&&G.radio.on>0){const t=(NOW*.8+c.bob)%1;ctx.globalAlpha=1-t;note(c.x+8,c.y-56-t*12,'#d7263d');ctx.globalAlpha=1}
  if(c.st==='sample'){bubble(c.x,c.y-56,64,46);if(c.taste>0)T('mmm',c.x,c.y-80,12,'#3b2a22','center',1);else{R(c.x-22,c.y-84,2,15,'#9aa0a8');scoop(c.x-21,c.y-86,c.sf,8);T('taste',c.x+9,c.y-85,11,'#3b2a22','center',1)}
   for(let i=0;i<c.sl;i++)R(c.x-2.5-(c.sl-1)*4+i*8,c.y-68,5,5,'#d7263d')}
  if(c.st==='order'){const bw=c.aff?66:56;bubble(c.x,c.y-56,bw,58);if(c.aff){holder(c.x-11,c.y-62,c.order,c.cont,c.top,2,1);T('+',c.x+10,c.y-74,11,'#3b2a22','center',1);mug(c.x+22,c.y-66,1.7)}else holder(c.x,c.y-62,c.order,c.cont,c.top,2);if(c.extra&&c.extra.length){rr(c.x+bw/2-10,c.y-121,20,14,3,'#d7263d','#fff');T('+'+c.extra.length,c.x+bw/2,c.y-113.5,10,'#fff','center')}}
@@ -406,7 +417,7 @@ function drawShop(){ctx.fillStyle='rgba(29,22,38,.88)';ctx.fillRect(-OX-1,0,VW+2
 /* ---------- input ---------- */
 const inR=(x,y,r,p)=>x>=r.x-p&&x<=r.x+r.w+p&&y>=r.y-p&&y<=r.y+r.h+p;
 function targetAt(x,y){
- if(inR(x,y,L.cups,4))return{k:'cups'};if(G.C.cone&&inR(x,y,L.cones,4))return{k:'cones'};if(G.C.top&&inR(x,y,L.top,3))return{k:'top'};if(G.C.aff&&inR(x,y,L.esp,3))return{k:'esp'};if(inR(x,y,L.trash,4))return{k:'trash'};if(inR(x,y,L.freezer,4))return{k:'freezer'};
+ if(inR(x,y,L.cups,4))return{k:'cups'};if(G.C.cone&&inR(x,y,L.cones,4))return{k:'cones'};if(G.C.top&&inR(x,y,L.top,3))return{k:'top'};if(G.C.aff&&inR(x,y,L.esp,3))return{k:'esp'};if(G.d>=1&&inR(x,y,L.radio,3))return{k:'radio'};if(inR(x,y,L.trash,4))return{k:'trash'};if(inR(x,y,L.freezer,4))return{k:'freezer'};
  for(let i=0;i<G.nChill;i++)if(inR(x,y,L.chill[i],3))return{k:'chill',i};
  for(let i=0;i<G.nf;i++)if(inR(x,y,{x:L.tubs[i].x,y:L.tubs[i].y,w:L.tubs[i].w,h:L.tubs[i].h+8},3))return{k:'tub',i};
  for(let i=0;i<2;i++){const s=L.spots[i];if(x>s.cx-26&&x<s.cx+26&&y>146&&y<250)return{k:'spot',i}}
