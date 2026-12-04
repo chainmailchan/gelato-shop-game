@@ -322,9 +322,9 @@ function drawPlayer(){const P=G.P,moving=P.act&&P.act.st==='walk';person(P.x,P.y
   else{R(hx-9,hy-4,18,7,'#a9b2ba');R(hx-8,hy-6,16,5,FL[h.f].c);if(h.q==='hard'){ctx.fillStyle='rgba(210,240,255,.8)';ctx.fillRect(hx-9,hy-7,18,10)}T(h.q==='ready'?'ready':h.q==='soft'?'soft':'hard',hx,hy-12,7,h.q==='ready'?'#2f8a2f':'#2c6fa0','center',1)}}}
 function drawCust(c){person(c.x,c.y,c.col,c.dir,c.st==='line'&&G.line.indexOf(c)>=0?c.bob*0:c.bob,c.kind);
  if(c.st==='line'||c.st==='sample'||c.st==='order'||c.st==='toSpot')for(let i=0;i<4;i++)heart(c.x-11+i*6,c.y-52,c.p>=i+.5);
- if(c.st==='sample'){bubble(c.x,c.y-56,44,26);if(c.taste>0)T('mmm',c.x,c.y-69,8,'#3b2a22','center',1);else{R(c.x-15,c.y-72,2,9,'#9aa0a8');scoop(c.x-14,c.y-74,c.sf,4);T('taste',c.x+6,c.y-74,8,'#3b2a22','center',1)}
-  for(let i=0;i<c.sl;i++)R(c.x-1-(c.sl-1)*3+i*6,c.y-63,3,3,'#d7263d')}
- if(c.st==='order'){bubble(c.x,c.y-56,30,30);holder(c.x,c.y-60,c.order,c.cont,c.top)}
+ if(c.st==='sample'){bubble(c.x,c.y-56,54,36);if(c.taste>0)T('mmm',c.x,c.y-75,10,'#3b2a22','center',1);else{R(c.x-20,c.y-78,2,12,'#9aa0a8');scoop(c.x-19,c.y-80,c.sf,6);T('taste',c.x+7,c.y-79,9,'#3b2a22','center',1)}
+  for(let i=0;i<c.sl;i++)R(c.x-2-(c.sl-1)*3.5+i*7,c.y-66,4,4,'#d7263d')}
+ if(c.st==='order'){bubble(c.x,c.y-56,42,42);holder(c.x,c.y-61,c.order,c.cont,c.top,1.45)}
  if(c.st==='leave'&&c.cup)cup(c.x+6,c.y-14,[]);else if(c.st==='leave'&&c.ate==='cone'&&c.leg===0)cone(c.x+6,c.y-14,[]);
  if(c.say&&c.sayT>0)speech(c.x,c.y-62,c.say)}
 function drawBadges(){const all=[];if(G.P.act)all.push(G.P.act.a);all.push(...G.q);const seen={};
