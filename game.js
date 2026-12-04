@@ -8,7 +8,7 @@ addEventListener('resize',resize);resize();
 
 const FL=[{n:'Pistachio',a:'PIS',c:'#93c25c'},{n:'Chocolate',a:'CIO',c:'#7a4429'},{n:'Stracciatella',a:'STR',c:'#f6f1e4',sp:1},{n:'Strawberry',a:'FRA',c:'#ef6f8c'},{n:'Lemon',a:'LIM',c:'#f4dc5a'},{n:'Hazelnut',a:'NOC',c:'#c9995f'}];
 const READY=6,LAST=19,WALL=[['#f3d7b6','#f7e0c4'],['#cfe6dc','#dcefe7'],['#e3daf0','#ece5f6'],['#d6e4f2','#e3edf7']],SPD=140,CSPD=52,QMAX=10;
-const MODES={relaxed:{n:'Relaxed',drain:.55,gap:[9,13],lunch:[6.5,9],hog:.08,hogN:[2,3],goal:[40,45,50,55,60,70,75,80,85,95,100,105,110,120,130,130,135,140,150,160],ex:40,melt:16},normal:{n:'Normal',drain:1,gap:[6,9.5],lunch:[4,6.5],hog:.15,hogN:[3,4],goal:[60,65,70,75,85,95,100,105,110,120,125,130,135,145,155,160,165,170,180,190],ex:45,melt:11}};
+const MODES={relaxed:{n:'Relaxed',drain:.55,gap:[9,13],lunch:[6.5,9],hog:.08,hogN:[2,3],goal:[40,45,50,55,60,70,75,80,85,95,100,105,110,120,130,130,135,140,150,160],ex:40,melt:16},normal:{n:'Normal',drain:.8,gap:[6.5,10],lunch:[4.5,7],hog:.1,hogN:[2,3],tk:.7,goal:[55,60,65,70,80,95,100,105,110,120,125,130,135,145,155,160,165,170,180,190],ex:35,melt:11}};
 let MODE='relaxed';
 const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:166,py:116},top:{x:300,y:110,w:26,h:30,px:313,py:116},trash:{x:68,y:54,w:24,h:28,px:80,py:116},
  freezer:{x:286,y:24,w:54,h:60,px:313,py:116},chill:[{x:348,y:24,w:58,h:60,px:377,py:116},{x:412,y:24,w:58,h:60,px:441,py:116}],
@@ -18,7 +18,7 @@ const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
 const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v18';
+const VER='v19';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -27,7 +27,7 @@ const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin
  {nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,group:.2,asst:1,aff:.35},{nf:6,taste:.3,hog:1,bin:1,alien:1,gap:.95,cone:1,top:1,group:.25,asst:1,aff:.35},{nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,group:.25,asst:1,aff:.35,heat:1},{nf:6,taste:.3,hog:1,bin:1,alien:2,gap:.9,cone:1,top:1,group:.3,asst:1,aff:.4},{nf:6,taste:.3,hog:1,bin:1,alien:3,gap:.9,cone:1,top:1,group:.3,asst:1,aff:.4,heat:1}];
 const UPS=[{k:'chill2',n:'Second chiller',lv:[[60,'Chill two trays at once']]},
  {k:'shoes',n:'Fast shoes',lv:[[50,'Walk 15% faster'],[120,'Walk 30% faster'],[240,'Walk 45% faster']]},
- {k:'tubs',n:'Deeper tubs',lv:[[60,'Tubs hold 14 scoops'],[130,'Tubs hold 18 scoops']]},
+ {k:'tubs',n:'Deeper tubs',lv:[[60,'Tubs hold 11 scoops, not 8'],[130,'Tubs hold 14 scoops']]},
  {k:'window',n:'Smart chiller',lv:[[55,'Gelato stays ready longer'],[110,'Ready for much longer']]},
  {k:'bin',n:'Bigger bin',lv:[[40,'Holds 14 cups, not 8'],[90,'Holds 20 cups']]},
  {k:'comfy',n:'Shade awning',lv:[[80,'Everyone is more patient'],[160,'Much more patient']]},
@@ -127,7 +127,7 @@ let G,SAVE=null,SCENE='menu',PAGES=[],PG=0,AFTER=null,confirmNew=false;
 function load(){try{const v=JSON.parse(localStorage.getItem('gelato_ch1'));if(v&&typeof v.day==='number'&&v.up){if(v.done&&v.day<LAST){v.day++;v.done=false;v.cur=v.day}if(v.cur==null)v.cur=v.day;return v}}catch(e){}return null}
 function store(){try{localStorage.setItem('gelato_ch1',JSON.stringify(SAVE))}catch(e){}}
 function fresh(){SAVE={day:0,cur:0,bank:0,up:{},stars:[],mode:MODE,done:false};store()}
-function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]|0,tm=[10,14,18][lv('tubs')],base=MODE==='relaxed'?7:5,nw=MODE==='relaxed'?3:0;
+function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]|0,tm=[8,11,14][lv('tubs')],base=MODE==='relaxed'?5:4,nw=MODE==='relaxed'?2:0;
  const tubs=Array.from({length:C.nf},(_,i)=>(d>0&&i>=DAYS[d-1].nf)?nw:(d===0?base+1:base));
  const tp=C.nf>4?34:46,tw=C.nf>4?30:40;L.tubs=tubs.map((_,i)=>({x:124+i*tp,y:146,w:tw,h:28,px:124+i*tp+tw/2,py:116}));
  G={M,C,d,nf:C.nf,clock:480,phase:'prep',closeT:0,coins:0,served:0,angry:0,walked:0,goal:M.goal[d],expert:M.goal[d]+M.ex,
@@ -145,8 +145,8 @@ function updAsst(dt){const N=G.N,c=N.c,ok=c&&c.st==='sample'&&c.taste<=0&&c.spot
   else if(N.x!==274){N.t+=dt;if(N.t>1.2){N.st='home';N.t=0}}}
  else if(N.st==='toTub'){if(go(L.tubs[c.sf].px,116)){N.st='scoop';N.t=.35}}
  else if(N.st==='scoop'){N.dir=1;N.t-=dt;if(N.t<=0){N.f=c.sf;N.st='toCust'}}
- else if(N.st==='toCust'){if(go(L.spots[c.spot].px-14,116)){c.sl--;c.p=Math.min(c.pm,c.p+.5);c.taste=.8;fx(c.x,c.y-104,'Nico gave a taste','#bff5a0',.9);N.st='idle';N.t=0;N.c=null;N.f=-1}}}
-function endDay(){G.over=true;G.q=[];SCENE='results';G.pass=G.coins>=G.goal;if(G.pass&&SAVE){SAVE.bank+=G.coins;SAVE.stars[G.d]=Math.max(SAVE.stars[G.d]||0,G.coins>=G.expert?2:1);if(G.d>=LAST)SAVE.done=true;else SAVE.day=Math.max(SAVE.day,G.d+1);SAVE.cur=Math.min(LAST,G.d+1);store()}}
+ else if(N.st==='toCust'){if(go(L.spots[c.spot].px-14,116)){c.sl--;c.p=Math.min(c.pm,c.p+1);c.taste=.8;fx(c.x,c.y-104,'Nico gave a taste','#bff5a0',.9);N.st='idle';N.t=0;N.c=null;N.f=-1}}}
+function endDay(){G.over=true;G.q=[];SCENE='results';G.pass=G.coins>=G.goal;if(G.pass&&SAVE){SAVE.bank+=G.coins;SAVE.stars[G.d]=Math.max(SAVE.stars[G.d]||0,G.coins>=G.expert?2:1);if(G.d>=LAST)SAVE.done=true;else SAVE.day=Math.max(SAVE.day,G.d+1);G.one=!!SAVE.one;SAVE.cur=SAVE.one?Math.min(LAST,SAVE.day):Math.min(LAST,G.d+1);SAVE.one=false;store()}}
 SAVE=load();if(SAVE&&MODES[SAVE.mode])MODE=SAVE.mode;mkDay(SAVE?Math.min(LAST,SAVE.cur):0);
 
 /* ---------- helpers ---------- */
@@ -167,7 +167,7 @@ function spawn(kind){
  const r=Math.random();
  let n=r<.35?1:r<.8?2:3;if(G.d===0&&n>2)n=2;c.sl=0;
  if(c.kind==='alien'){n=G.d===1?2:3;c.sl=G.d===1?1:2;c.col='#5a4636';c.say=['','Greetings. I mean, hello. Cold, please.','','We have returned. This is my colleague.','Final assessment. Do not be nervous.','','This location is also acceptable.','','We require more variety.','Group assessment. Do not be nervous.','','Pain is not a flavour.','','Home is not a stick.','It is pleasantly warm today.','','Explain the small hot cup.','','Our supervisors are sceptical.','We decide today. No pressure.'][G.d]||'Cold, please.';c.sayT=3.5}
- else{const s=Math.random(),M=G.M,hp=G.C.hog?M.hog:0;if(s<hp){c.kind='hog';c.sl=M.hogN[0]+ri(M.hogN[1]-M.hogN[0]+1)}else if(s<hp+G.C.taste)c.sl=1}
+ else{const s=Math.random(),M=G.M,hp=G.C.hog?M.hog:0;if(s<hp){c.kind='hog';c.sl=M.hogN[0]+ri(M.hogN[1]-M.hogN[0]+1)}else if(s<hp+G.C.taste*(M.tk||1))c.sl=1}
  Object.assign(c,mkOrder(n,c.kind==='alien'&&G.C.aff));c.sf=ri(G.nf);c.extra=[];if(G.C.group&&(c.kind==='alien'||Math.random()<G.C.group))c.extra.push(mkOrder(c.kind==='alien'?3:1+ri(2),c.kind==='alien'&&G.C.aff));
  G.cust.push(c);G.line.push(c);if(c.kind==='alien')G.aliens++;
 }
@@ -211,7 +211,7 @@ function perform(a){const P=G.P,h=P.hands;
   else fail('Hands full');break}
  case'spot':{const c=G.cust.find(c=>c.spot===a.i&&(c.st==='sample'||c.st==='order'));
   if(!c){fail('Nobody here');break}
-  if(c.st==='sample'){if(h&&h.t==='spoon'&&c.taste<=0){if(h.f===c.sf){c.sl--;c.p=Math.min(c.pm,c.p+.5);c.taste=.8}else{fail('Not that flavour');c.p-=.4}P.hands=null}else fail(c.taste>0?'Still tasting':'Wants a taste first')}
+  if(c.st==='sample'){if(h&&h.t==='spoon'&&c.taste<=0){if(h.f===c.sf){c.sl--;c.p=Math.min(c.pm,c.p+1);c.taste=.8;fx(c.x,c.y-104,'+1 heart','#ff9aa8',.9)}else{fail('Not that flavour');c.p-=.4}P.hands=null}else fail(c.taste>0?'Still tasting':'Wants a taste first')}
   else{if(h&&h.t==='cup'&&h.s.length){if(same(h,c)){P.hands=null;c.acc=(c.acc||0)+3*c.order.length+(c.top?1:0)+(c.aff?2:0);c.hadCup=c.hadCup||c.cont==='cup';if(c.extra&&c.extra.length){Object.assign(c,c.extra.shift());c.p=Math.min(c.pm,c.p+.6);fx(c.x,c.y-104,'One more to go','#bff5a0',1.2)}else pay(c)}else{fail('Wrong order');c.p-=.7}}else fail('Needs their cup')}
   break}
  case'trash':if(h)P.hands=null;else fail('Nothing to bin');break;
@@ -369,7 +369,7 @@ function drawUndo(){const b=ub(),on=canUndo();rr(b.x,b.y,b.w,b.h,6,on?'#2a1a2e':
 function drawPicker(){rr(232,86,242,46,4,'#2a1a2e','#ffe27a');T('Pick a flavour to churn',240,93,8,'#fdeee0');
  const pw=236/G.nf;FL.slice(0,G.nf).forEach((f,i)=>{const x=236+i*pw,y=99;rr(x,y,pw-4,29,3,'#4a3a50');if(G.nf>4){scoop(x+pw/2-2,y+9,i,5);T(f.a,x+pw/2-2,y+22,8,'#fdeee0','center',1)}else{scoop(x+11,y+14,i,6);T(f.a,x+34,y+14,9,'#fdeee0','center',1)}})}
 function overlay(lines,btn,btn2){ctx.fillStyle='rgba(29,22,38,.88)';ctx.fillRect(-OX-1,0,VW+2,H);rr(40,22,400,226,6,'#fff6e8','#3b2a22');
- let y=38;lines.forEach(l=>{if(l.demo){drawDemo(l.demo)}else if(l.mode){y=188;['relaxed','normal'].forEach((m,i)=>{const x=150+i*94;rr(x,y-6,86,18,4,MODE===m?'#3b2a22':'#fff6e8','#3b2a22');T(MODES[m].n,x+43,y+3,9,MODE===m?'#fff6e8':'#3b2a22','center',1)});y+=20}else if(l.rows){[0,1,2,3].forEach(c=>{const ry=79+c*20,un=SAVE.day>=c*5;T('Chapter '+(c+1),56,ry,10,'#2a1a14');T([0,1,2,3,4].map(i=>SAVE.stars[c*5+i]?(SAVE.stars[c*5+i]>1?'★★':'★☆'):'--').join('  '),124,ry,10,un?'#2a1a14':'#b9a797');rr(352,ry-8,72,16,4,un?'#d7263d':'#efe3d3');T(un?'Play':'Locked',388,ry+.5,9,un?'#fff':'#9a8a80','center')});y=150}else if(l.lab){T(l.lab,240,171,9,'#6d5a52','center')}else if(l.h){T(l.h,240,y,14,'#d7263d','center',1);y+=18}else{wrap(l,368,10).forEach(s=>{T(s,56,y,10,'#2a1a14');y+=13});y+=4}});
+ let y=38;lines.forEach(l=>{if(l.demo){drawDemo(l.demo)}else if(l.mode){y=188;['relaxed','normal'].forEach((m,i)=>{const x=150+i*94;rr(x,y-6,86,18,4,MODE===m?'#3b2a22':'#fff6e8','#3b2a22');T(MODES[m].n,x+43,y+3,9,MODE===m?'#fff6e8':'#3b2a22','center',1)});y+=20}else if(l.rows){[0,1,2,3].forEach(c=>{const ry=79+c*20,un=SAVE.day>=c*5;T('Chapter '+(c+1),56,ry,10,'#2a1a14');[0,1,2,3,4].forEach(i=>{const d=c*5+i,ok=SAVE.day>=d,st=SAVE.stars[d];rr(120+i*45,ry-8,41,16,3,ok?'#fffaf2':'#f3e8d8',ok?'#c9a27a':'#e2d5c3');T(st?(st>1?'★★':'★☆'):ok?'day '+(d+1):'--',140.5+i*45,ry+.5,st?10:8,ok?'#2a1a14':'#b9a797','center')});rr(352,ry-8,72,16,4,un?'#d7263d':'#efe3d3');T(un?'Play':'Locked',388,ry+.5,9,un?'#fff':'#9a8a80','center')});y=150}else if(l.lab){T(l.lab,240,171,9,'#6d5a52','center')}else if(l.h){T(l.h,240,y,14,'#d7263d','center',1);y+=18}else{wrap(l,368,10).forEach(s=>{T(s,56,y,10,'#2a1a14');y+=13});y+=4}});
  if(btn2){rr(112,212,120,26,5,'#d7263d');T(btn,172,225,11,'#fff','center',1);rr(248,212,120,26,5,'#fff6e8','#3b2a22');T(btn2,308,225,11,'#3b2a22','center',1)}else{rr(180,212,120,26,5,'#d7263d');T(btn,240,225,11,'#fff','center',1)}}
 function sides(){const e=OX+1;if(e<=1)return;[[-e,e],[W,e]].forEach(([x,w],k)=>{R(x,16,w,72,WALL[Math.floor(G.d/5)][0]);R(x,88,w,4,'#c79a6e');R(x,92,w,46,'#c99f74');R(x,138,w,42,k?'#8a5a3c':'#6b4a35');if(k)R(x,138,w,6,'#a8714d');R(x,180,w,90,k?'#eadccb':'#a9aaa2')})}
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d1626';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S,0,0,S,OX*S,0);ctx.imageSmoothingEnabled=false;sides();
@@ -380,7 +380,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d1626';ctx.fillRe
  if(G.picker)drawPicker();drawHUD();if(SCENE==='day')drawUndo();
  if(G.banner){rr(120,118,240,30,5,'#2a1a2e','#ffe27a');T(G.banner.s,240,133,10,'#ffe27a','center',1)}
  if(SCENE==='menu'){const L2=[{h:'Gelateria'}];
-  if(SAVE){L2.push('Next up: day '+(Math.min(LAST,SAVE.cur)+1)+'. Bank: $'+SAVE.bank+'.'+(SAVE.done?' All four chapters complete. Earth stays.':''),{rows:1});if(confirmNew)L2.push('Tap "Erase save?" again to start over from day 1.')}
+  if(SAVE){L2.push('Next up: day '+(Math.min(LAST,SAVE.cur)+1)+'. Bank: $'+SAVE.bank+'.'+(SAVE.done?' Story complete.':'')+' Tap a day to replay it.',{rows:1});if(confirmNew)L2.push('Tap "Erase save?" again to start over from day 1.')}
   else L2.push('No saved game yet. Four chapters, twenty days, an upgrade shop and some odd customers.');
   L2.push({lab:'Difficulty. You can change it here between days.'},{mode:1});
   if(SAVE)overlay(L2,'Continue',confirmNew?'Erase save?':'New game');else overlay(L2,'New game');T(VER,434,240,7,'#b9a797','right')}
@@ -415,9 +415,10 @@ function tap(x,y){
  const btn=y>=208&&y<=242;
  if(SCENE==='menu'){
   if(y>=180&&y<=202){const m=x>=150&&x<=236?'relaxed':x>=244&&x<=330?'normal':null;if(m){MODE=m;if(SAVE){SAVE.mode=m;store()}mkDay(SAVE?Math.min(LAST,SAVE.cur):0)}return}
-  if(SAVE)for(let c=0;c<4;c++){const ry=79+c*20;if(x>=346&&x<=430&&y>=ry-10&&y<=ry+10&&SAVE.day>=c*5){confirmNew=false;SAVE.cur=c*5;store();if(c===0)begin(0);else{mkDay(c*5);SCENE='shop'}return}}
+  if(SAVE)for(let d=0;d<=Math.min(LAST,SAVE.day);d++){const ry=79+Math.floor(d/5)*20,x0=120+(d%5)*45;if(x>=x0-1&&x<=x0+42&&y>=ry-10&&y<=ry+10){confirmNew=false;SAVE.cur=d;SAVE.one=d<SAVE.day||SAVE.done;store();if(d===0)begin(0);else{mkDay(d);SCENE='shop'}return}}
+  if(SAVE)for(let c=0;c<4;c++){const ry=79+c*20;if(x>=346&&x<=430&&y>=ry-10&&y<=ry+10&&SAVE.day>=c*5){confirmNew=false;SAVE.cur=c*5;SAVE.one=false;store();if(c===0)begin(0);else{mkDay(c*5);SCENE='shop'}return}}
   if(!btn)return;
-  if(SAVE){if(x>=108&&x<240){confirmNew=false;const d=Math.min(LAST,SAVE.cur);if(d>0){mkDay(d);SCENE='shop'}else begin(0)}
+  if(SAVE){if(x>=108&&x<240){confirmNew=false;SAVE.one=false;const d=Math.min(LAST,SAVE.cur);if(d>0){mkDay(d);SCENE='shop'}else begin(0)}
    else if(x>=240&&x<=372){if(confirmNew){confirmNew=false;fresh();begin(0)}else confirmNew=true}}
   else if(x>=176&&x<=304){fresh();begin(0)}
   return}
@@ -427,6 +428,7 @@ function tap(x,y){
  if(SCENE==='results'){if(!G.pass&&y>=180&&y<=202){const m=x>=150&&x<=236?'relaxed':x>=244&&x<=330?'normal':null;if(m){MODE=m;SAVE.mode=m;store()}return}
   if(!btn)return;if(x>=240){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}
   if(!G.pass){mkDay(G.d);SCENE='day';return}
+  if(G.one){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}
   if(G.d%5===4){const d=G.d;PAGES=[ENDING,ENDING2,ENDING3,ENDING4][(d-4)/5];PG=0;AFTER=d>=LAST?()=>{SCENE='menu';mkDay(LAST)}:()=>{mkDay(d+1);SCENE='shop'};SCENE='pages'}else{mkDay(G.d+1);SCENE='shop'}return}
  if(G.paused){if(btn&&x>=240){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}G.paused=false;return}
  if(y<22&&x>440){G.paused=true;return}
