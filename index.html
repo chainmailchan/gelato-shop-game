@@ -141,7 +141,7 @@ function demoIcon(t,cx,cy){
  else if(t.ic==='bin'){const full=t.n>=8;R(cx-10,cy-8,20,24,full?'#5b7a3a':'#3f6e4a');R(cx-12,cy-11,24,4,'#2f5237');T(t.n+'/8',cx,cy+5,8,'#fff','center');if(full)for(let i=0;i<3;i++){const a=NOW*4+i*2;R(cx+Math.cos(a)*9,cy-16+Math.sin(a*1.3)*3,2,2,'#222')}}
  else if(t.ic==='cust'){ctx.save();ctx.beginPath();ctx.rect(cx-21,cy-19,42,38);ctx.clip();person(cx-10,cy+26,t.hog?'#c0587e':'#4f7cac',1,0,t.hog?'hog':'norm');ctx.restore();
   rr(cx,cy-17,20,t.order?24:22,3,'#fffaf2','#3b2a22');
-  if(t.plus){rr(cx+11,cy-21,11,9,2,'#d7263d');T('+1',cx+16.5,cy-16.5,6,'#fff','center')}if(t.order)holder(cx+10,cy+5,t.order,t.cont,t.top,.8,t.aff);if(t.aff)mug(cx+15,cy-9,.6);else{R(cx+4,cy-13,1.5,8,'#9aa0a8');scoop(cx+10,cy-10,t.taste,3.5);for(let i=0;i<t.sl;i++)R(cx+10-(t.sl-1)*2.5+i*5-1,cy-1,3,3,'#d7263d')}}
+  if(t.plus){rr(cx+11,cy-21,11,9,2,'#d7263d');T('+1',cx+16.5,cy-16.5,6,'#fff','center')}if(t.order){holder(cx+10,cy+5,t.order,t.cont,t.top,.8,t.aff);if(t.aff)mug(cx+15,cy-9,.6)}else{R(cx+4,cy-13,1.5,8,'#9aa0a8');scoop(cx+10,cy-10,t.taste,3.5);for(let i=0;i<t.sl;i++)R(cx+10-(t.sl-1)*2.5+i*5-1,cy-1,3,3,'#d7263d')}}
 }
 function drawDemo(k){const D=DEMOS[k],n=D.t.length,el=(NOW-DEMO0)%(n*1.5+1.2),cur=Math.min(n-1,Math.floor(el/1.5)),ph=el/1.5-cur,sp=368/n;let tapN=0;
  D.t.forEach((t,i)=>{const cx=56+sp*(i+.5),cy=160,act=i===cur;if(!t.nt)tapN++;
@@ -473,7 +473,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&SCENE==='d
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;NOW=now/1000;
  if(SCENE==='day'&&!G.paused&&innerWidth>=innerHeight)update(dt);
- draw();requestAnimationFrame(frame)}
+ try{draw()}catch(err){console.error(err)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__S=()=>({scene:SCENE,save:SAVE,pg:PG,n:PAGES.length});
 }
