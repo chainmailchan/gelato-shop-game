@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v26';
+const VER='v27';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -59,7 +59,7 @@ const STORY=[
  ['Word has spread, and not only on Earth. The shadow over the old town has been joined by a second, slightly larger shadow.','Note: "OUR SUPERVISORS HAVE ARRIVED. THEY ARE SCEPTICAL. THEY ARE ALWAYS SCEPTICAL."'],
  ['The last note is on proper paper and, for once, not in capitals: "Today we decide. Three of us will come. Whatever happens, thank you for the stick."','Four shops. Six flavours. One enormous espresso machine. You tie your apron.']];
 const TIPS=[
- [[{h:'How to serve'},'Tap things in order and your server walks to each. Red numbers show the queue. Undo removes the last tap. Tap the server to cancel them all.','Orders: tap Cups, then the flavours in the customer bubble, then the customer. A wrong cup goes in the Trash.','Hearts are patience. Happier customers tip more.',{demo:'serve'}],
+ [[{h:'How to serve'},'Tap things in order and your server walks to each. Red numbers show the queue. Tap the server to cancel them all.','Orders: tap Cups, then the flavours in the customer bubble, then the customer. A wrong cup goes in the Trash.','Hearts are patience. Happier customers tip more.',{demo:'serve'}],
   [{h:'How to make gelato'},'Tap the Batch freezer and pick a flavour. When it shows !, tap it again to take the tray, then tap the Chiller.','Take the tray out while the bar is green and tap the matching tub to refill it. Too early is too soft. Too late and it freezes too hard and must go in the Trash.',{demo:'gelato'}],
   [{h:'Before you open'},'The shop opens at 10:00. Tubs will not last the day, so use the quiet time before opening to get a batch going.','Tip: tap the floor behind the counter to walk there without picking anything up. Use it to stand ready by the cups or the tubs while customers walk in.']],
  [[{h:'New today: tastings'},'Some customers want a taste first. Their bubble says taste and shows a red dot.','With empty hands tap that flavour, then the customer. After tasting they order as usual.',{demo:'taste'}]],
@@ -397,7 +397,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d1626';ctx.fillRe
  [...G.cust].sort((a,b)=>a.y-b.y).forEach(drawCust);if(G.P.y>=160)drawPlayer();
  drawBadges();G.fx.forEach(f=>{ctx.globalAlpha=Math.min(1,f.t/f.m*2);T(f.s,f.x,f.y,8,'#2a1a14','center',1);T(f.s,f.x-1,f.y-1,8,f.c,'center',1);ctx.globalAlpha=1});
  if(G.C.heat){ctx.fillStyle='rgba(255,130,30,.07)';ctx.fillRect(-OX-1,16,VW+2,H)}
- if(G.picker)drawPicker();drawHUD();if(SCENE==='day')drawUndo();
+ if(G.picker)drawPicker();drawHUD();
  if(G.banner){rr(120,118,240,30,5,'#2a1a2e','#ffe27a');T(G.banner.s,240,133,10,'#ffe27a','center',1)}
  if(SCENE==='menu'){const L2=[{h:'Gelateria'}];
   if(SAVE){L2.push('Next up: day '+(Math.min(LAST,SAVE.cur)+1)+'. Bank: $'+SAVE.bank+'.'+(SAVE.done?' Story complete.':'')+' Tap a day to replay it.',{rows:1});if(confirmNew)L2.push('Tap "Erase save?" again to start over from day 1.')}
@@ -453,7 +453,6 @@ function tap(x,y){
  if(G.paused){if(btn&&x>=240){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}G.paused=false;return}
  if(y<28&&x>440){G.paused=true;return}
  if(G.picker){G.picker=false;for(let i=0;i<G.nf;i++){const pw=236/G.nf,bx=236+i*pw;if(x>=bx&&x<=bx+pw-4&&y>=97&&y<=130){G.q.push({k:'freezer',f:i});return}}if(x>=232&&x<=474&&y>=86&&y<=132)return}
- if(inR(x,y,ub(),3)){if(canUndo())undo();return}
  const t=targetAt(x,y);
  if(t){if(t.k==='freezer'&&G.fz.st==='idle'&&!G.q.some(a=>a.k==='freezer'&&a.f!=null)&&!(G.P.act&&G.P.act.a.k==='freezer'&&G.P.act.a.f!=null)){G.picker=true;return}
   if(G.q.length>=QMAX){fail('Queue full');return}G.q.push(t);return}
