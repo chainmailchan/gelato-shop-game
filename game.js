@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v24';
+const VER='v25';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -461,6 +461,9 @@ function tap(x,y){
  if(y>=86&&y<=140&&x>=6&&x<=474){if(G.q.length>=QMAX){fail('Queue full');return}G.q.push({k:'walk',x:Math.max(16,Math.min(464,Math.round(x)))})}
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();tap((e.clientX-r.left)/r.width*VW-OX,(e.clientY-r.top)/r.height*H)});
+['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick','wheel'].forEach(t=>document.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
+const unscroll=()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0);const d=document.scrollingElement;if(d&&(d.scrollTop||d.scrollLeft)){d.scrollTop=0;d.scrollLeft=0}if(document.body.scrollTop)document.body.scrollTop=0};
+addEventListener('scroll',unscroll,true);if(window.visualViewport){visualViewport.addEventListener('scroll',unscroll);visualViewport.addEventListener('resize',()=>{unscroll();resize()})}setInterval(unscroll,500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&SCENE==='day')G.paused=true});
 
 let last=performance.now();
