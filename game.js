@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v29';
+const VER='v30';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -141,7 +141,7 @@ function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]
   tubs,tubMax:tm,hard:[22,34,46][lv('window')],spd:SPD*[1,1.15,1.3,1.45][lv('shoes')],drain:M.drain*[1,.85,.7][lv('comfy')],nChill:lv('chill2')?2:1,churn:[4,2.5,1.8][lv('turbo')],helper:lv('helper'),helpT:0,
   fz:{st:'idle',f:-1,t:0},chill:[null,null],bin:0,binMax:8,melt:M.melt*[1,1.43,2][lv('insul')],litter:0,
   P:{x:200,y:116,dir:1,path:[],hands:null,act:null,t:0},q:[],cust:[],line:[],spawnT:1,fx:[],picker:false,
-  aliens:0,alienGood:0,alienBad:0,starT:0,starN:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
+  aliens:0,alienGood:0,alienBad:0,starT:0,starN:0,affN:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
 function begin(d){mkDay(d);PAGES=[STORY[d],...TIPS[d]].map((p,i)=>i===0?[{h:d>0&&d%5===0?'Chapter '+(d/5+1)+', day '+(d+1):'Day '+(d+1)},...p]:p);PAGES[PAGES.length-1]=[...PAGES[PAGES.length-1],'Goal today: $'+G.goal+' by 18:00 ($'+G.expert+' for two stars).'];PG=0;DEMO0=NOW;AFTER=()=>{SCENE='day'};SCENE='pages'}
 function updAsst(dt){const N=G.N,c=N.c,ok=c&&c.st==='sample'&&c.taste<=0&&c.spot!=null&&G.cust.includes(c);
  const go=(tx,ty)=>{const dx=tx-N.x,dy=ty-N.y,d=Math.hypot(dx,dy),st=150*dt;if(Math.abs(dx)>1)N.dir=dx>0?1:-1;N.w+=dt;if(d<=st){N.x=tx;N.y=ty;return true}N.x+=dx/d*st;N.y+=dy/d*st;return false};
@@ -175,7 +175,7 @@ function spawn(kind){
  let n=r<.35?1:r<.8?2:3;if(G.d===0&&n>2)n=2;c.sl=0;
  if(c.kind==='alien'){n=G.d===1?2:3;c.sl=G.d===1?1:2;c.col='#5a4636';c.say=['','Greetings. I mean, hello. Cold, please.','','We have returned. This is my colleague.','Final assessment. Do not be nervous.','','This location is also acceptable.','','We require more variety.','Group assessment. Do not be nervous.','','Pain is not a flavour.','','Home is not a stick.','It is pleasantly warm today.','','Explain the small hot cup.','','Our supervisors are sceptical.','We decide today. No pressure.'][G.d]||'Cold, please.';c.sayT=3.5}
  else{const s=Math.random(),M=G.M,hp=G.C.hog?M.hog:0;if(s<hp){c.kind='hog';c.sl=M.hogN[0]+ri(M.hogN[1]-M.hogN[0]+1)}else if(s<hp+G.C.taste*(M.tk||1))c.sl=1}
- Object.assign(c,mkOrder(n,c.kind==='alien'&&G.C.aff));c.sf=ri(G.nf);c.extra=[];if(G.C.group&&(c.kind==='alien'||Math.random()<G.C.group))c.extra.push(mkOrder(c.kind==='alien'?3:1+ri(2),c.kind==='alien'&&G.C.aff));
+ Object.assign(c,mkOrder(n,(c.kind==='alien'&&G.C.aff)||(G.d===15&&c.kind==='norm'&&G.affN<2)));if(c.aff)G.affN++;c.sf=ri(G.nf);c.extra=[];if(G.C.group&&(c.kind==='alien'||Math.random()<G.C.group))c.extra.push(mkOrder(c.kind==='alien'?3:1+ri(2),c.kind==='alien'&&G.C.aff));
  G.cust.push(c);G.line.push(c);if(c.kind==='alien')G.aliens++;
 }
 function freeSpot(){for(let i=0;i<2;i++)if(!G.cust.some(c=>c.spot===i))return i;return -1}
@@ -361,7 +361,7 @@ function drawCust(c){person(c.x,c.y,c.col,c.dir,c.st==='line'&&G.line.indexOf(c)
  if((c.st==='line'||c.st==='sample'||c.st==='order')&&G.radio.on>0){const t=(NOW*.8+c.bob)%1;ctx.globalAlpha=1-t;note(c.x+(c.st==='line'?8:-16),c.y-(c.st==='line'?56:40)-t*12,'#d7263d');ctx.globalAlpha=1}
  if(c.st==='sample'){bubble(c.x,c.y-56,64,46);if(c.taste>0)T('mmm',c.x,c.y-80,12,'#3b2a22','center',1);else{R(c.x-22,c.y-84,2,15,'#9aa0a8');scoop(c.x-21,c.y-86,c.sf,8);T('taste',c.x+9,c.y-85,11,'#3b2a22','center',1)}
   for(let i=0;i<c.sl;i++)R(c.x-2.5-(c.sl-1)*4+i*8,c.y-68,5,5,'#d7263d')}
- if(c.st==='order'){const bw=c.aff?66:56;bubble(c.x,c.y-56,bw,58);if(c.aff){holder(c.x-11,c.y-62,c.order,c.cont,c.top,2,1);T('+',c.x+10,c.y-74,11,'#3b2a22','center',1);mug(c.x+22,c.y-66,1.7)}else holder(c.x,c.y-62,c.order,c.cont,c.top,2);if(c.extra&&c.extra.length){rr(c.x+bw/2-10,c.y-121,20,14,3,'#d7263d','#fff');T('+'+c.extra.length,c.x+bw/2,c.y-113.5,10,'#fff','center')}}
+ if(c.st==='order'){const bw=c.aff?66:56;bubble(c.x,c.y-56,bw,58);if(c.aff){holder(c.x-11,c.y-62,c.order,c.cont,c.top,2,1);T('+',c.x+9,c.y-74,11,'#3b2a22','center',1);mug(c.x+21,c.y-66,2);T('affogato',c.x,c.y-108,8,'#7a4429','center',1)}else holder(c.x,c.y-62,c.order,c.cont,c.top,2);if(c.extra&&c.extra.length){rr(c.x+bw/2-10,c.y-121,20,14,3,'#d7263d','#fff');T('+'+c.extra.length,c.x+bw/2,c.y-113.5,10,'#fff','center')}}
  if(c.st==='leave'&&c.cup)cup(c.x+6,c.y-14,[]);else if(c.st==='leave'&&c.ate==='cone'&&c.leg===0)cone(c.x+6,c.y-14,[]);
  if(c.say&&c.sayT>0)speech(c.x,c.y-62,c.say)}
 function drawBadges(){const all=[];if(G.P.act)all.push(G.P.act.a);all.push(...G.q);const seen={};
