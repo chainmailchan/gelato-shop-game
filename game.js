@@ -18,7 +18,7 @@ const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
 const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v22';
+const VER='v23';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -29,10 +29,10 @@ const UPS=[{k:'chill2',n:'Second chiller',lv:[[60,'Chill two trays at once']]},
  {k:'shoes',n:'Fast shoes',lv:[[50,'Walk 15% faster'],[120,'Walk 30% faster'],[240,'Walk 45% faster']]},
  {k:'tubs',n:'Deeper tubs',lv:[[60,'Tubs hold 11 scoops, not 8'],[130,'Tubs hold 14 scoops']]},
  {k:'window',n:'Smart chiller',lv:[[55,'Gelato stays ready longer'],[110,'Ready for much longer']]},
- {k:'bin',n:'Bigger bin',lv:[[40,'Holds 14 cups, not 8'],[90,'Holds 20 cups']]},
  {k:'comfy',n:'Shade awning',lv:[[80,'Everyone is more patient'],[160,'Much more patient']]},
  {k:'turbo',n:'Turbo freezer',lv:[[90,'Batches churn faster'],[220,'Churn faster still']]},
- {k:'helper',n:'Bin helper',lv:[[200,'Empties a full bin for you']]}];
+ {k:'helper',n:'Bin helper',lv:[[200,'Empties a full bin for you']]},
+ {k:'insul',n:'Insulated display',from:10,lv:[[70,'Tubs melt 30% slower in heat'],[150,'Tubs melt 50% slower']]}];
 const ROM=['','I','II','III'];
 const STORY=[
  ['You sold the car, signed the lease and bought a second-hand batch freezer. Today the gelateria opens.','Two flavours. One chiller. No idea what you are doing.'],
@@ -128,7 +128,7 @@ function drawDemo(k){const D=DEMOS[k],n=D.t.length,el=(NOW-DEMO0)%(n*1.5+1.2),cu
   ctx.globalAlpha=1});
  T(D.c[cur],240,192,10,'#d7263d','center')}
 let G,SAVE=null,SCENE='menu',PAGES=[],PG=0,AFTER=null,confirmNew=false;
-function load(){try{const v=JSON.parse(localStorage.getItem('gelato_ch1'));if(v&&typeof v.day==='number'&&v.up){if(v.done&&v.day<LAST){v.day++;v.done=false;v.cur=v.day}if(v.cur==null)v.cur=v.day;return v}}catch(e){}return null}
+function load(){try{const v=JSON.parse(localStorage.getItem('gelato_ch1'));if(v&&typeof v.day==='number'&&v.up){if(v.done&&v.day<LAST){v.day++;v.done=false;v.cur=v.day}if(v.cur==null)v.cur=v.day;if(v.up.bin){v.up.insul=Math.max(v.up.insul|0,v.up.bin);delete v.up.bin}return v}}catch(e){}return null}
 function store(){try{localStorage.setItem('gelato_ch1',JSON.stringify(SAVE))}catch(e){}}
 function fresh(){SAVE={day:0,cur:0,bank:0,up:{},stars:[],mode:MODE,done:false};store()}
 function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]|0,tm=[8,11,14][lv('tubs')],base=MODE==='relaxed'?5:4,nw=MODE==='relaxed'?2:0;
@@ -136,7 +136,7 @@ function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]
  const tp=C.nf>4?34:46,tw=C.nf>4?30:40;L.tubs=tubs.map((_,i)=>({x:124+i*tp,y:146,w:tw,h:28,px:124+i*tp+tw/2,py:116}));
  G={M,C,d,nf:C.nf,clock:480,phase:'prep',closeT:0,coins:0,served:0,angry:0,walked:0,goal:M.goal[d],expert:M.goal[d]+M.ex,
   tubs,tubMax:tm,hard:[22,34,46][lv('window')],spd:SPD*[1,1.15,1.3,1.45][lv('shoes')],drain:M.drain*[1,.85,.7][lv('comfy')],nChill:lv('chill2')?2:1,churn:[4,2.5,1.8][lv('turbo')],helper:lv('helper'),helpT:0,
-  fz:{st:'idle',f:-1,t:0},chill:[null,null],bin:0,binMax:[8,14,20][lv('bin')],litter:0,
+  fz:{st:'idle',f:-1,t:0},chill:[null,null],bin:0,binMax:8,melt:M.melt*[1,1.43,2][lv('insul')],litter:0,
   P:{x:200,y:116,dir:1,path:[],hands:null,act:null,t:0},q:[],cust:[],line:[],spawnT:1,fx:[],picker:false,
   aliens:0,alienGood:0,alienBad:0,starT:0,starN:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
 function begin(d){mkDay(d);PAGES=[STORY[d],...TIPS[d]].map((p,i)=>i===0?[{h:d>0&&d%5===0?'Chapter '+(d/5+1)+', day '+(d+1):'Day '+(d+1)},...p]:p);PAGES[PAGES.length-1]=[...PAGES[PAGES.length-1],'Goal today: $'+G.goal+' by 18:00 ($'+G.expert+' for two stars).'];PG=0;DEMO0=NOW;AFTER=()=>{SCENE='day'};SCENE='pages'}
@@ -242,7 +242,7 @@ function update(dt){
  G.t+=dt;if(G.banner){G.banner.t-=dt;if(G.banner.t<=0)G.banner=null}
  if(G.phase==='prep'){G.clock+=dt*4;if(G.clock>=600){G.clock=600;G.phase='open';G.banner={s:'Doors open!',t:1.6}}}
  else if(G.phase==='open'){G.clock+=dt*3;
-  if(G.C.heat){G.heatT+=dt;if(G.heatT>=G.M.melt){G.heatT=0;const ix=G.tubs.map((n,i)=>n>0?i:-1).filter(i=>i>=0);if(ix.length){const i=ix[ri(ix.length)];G.tubs[i]--;fx(L.tubs[i].x+L.tubs[i].w/2,L.tubs[i].y-4,'melted','#ffb347',1)}}}
+  if(G.C.heat){G.heatT+=dt;if(G.heatT>=G.melt){G.heatT=0;const ix=G.tubs.map((n,i)=>n>0?i:-1).filter(i=>i>=0);if(ix.length){const i=ix[ri(ix.length)];G.tubs[i]--;fx(L.tubs[i].x+L.tubs[i].w/2,L.tubs[i].y-4,'melted','#ffb347',1)}}}
   if(G.clock<1050){G.spawnT-=dt;if(G.spawnT<=0){const lunch=G.clock>720&&G.clock<840;spawn();G.spawnT=(lunch?rnd(...G.M.lunch):rnd(...G.M.gap))*G.C.gap}
    if(G.aliens<G.C.alien&&G.clock>=780+G.aliens*90)spawn('alien')}
   if(G.clock>=1080){G.clock=1080;G.phase='closing';G.banner={s:'Closing time. Serve the last guests.',t:2}}}
@@ -415,7 +415,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d1626';ctx.fillRe
 function shopItem(i){return{x:70+(i%2)*175,y:50+Math.floor(i/2)*39,w:165,h:36}}
 function drawShop(){ctx.fillStyle='rgba(29,22,38,.88)';ctx.fillRect(-OX-1,0,VW+2,H);rr(60,16,360,238,6,'#fff6e8','#3b2a22');
  T('Upgrade shop',76,33,14,'#d7263d','left',1);T('Bank: $'+SAVE.bank,404,33,11,'#2a1a14','right',1);
- UPS.forEach((u,i)=>{const b=shopItem(i),l=SAVE.up[u.k]|0,max=l>=u.lv.length,nx=u.lv[Math.min(l,u.lv.length-1)],can=!max&&SAVE.bank>=nx[0];
+ UPS.forEach((u,i)=>{if(G.d<(u.from||0))return;const b=shopItem(i),l=SAVE.up[u.k]|0,max=l>=u.lv.length,nx=u.lv[Math.min(l,u.lv.length-1)],can=!max&&SAVE.bank>=nx[0];
   rr(b.x,b.y,b.w,b.h,4,max?'#dfeccb':can?'#ffffff':'#efe3d3','#3b2a22');T(u.n+(u.lv.length>1?' '+ROM[Math.min(l+1,u.lv.length)]:''),b.x+8,b.y+11,10,'#2a1a14','left',1);T(nx[1],b.x+8,b.y+25,9,'#6d5a52');
   T(max?'Owned':'$'+nx[0],b.x+157,b.y+11,10,max?'#2f8a2f':can?'#d7263d':'#9a8a80','right',1)});
  rr(170,212,140,26,5,'#d7263d');T('Start day '+(G.d+1),240,225,11,'#fff','center',1)}
@@ -441,7 +441,7 @@ function tap(x,y){
   return}
  if(SCENE==='pages'){if(btn){PG++;DEMO0=NOW;if(PG>=PAGES.length){PG=PAGES.length-1;AFTER()}}return}
  if(SCENE==='shop'){if(btn&&x>=166&&x<=314){begin(G.d);return}
-  UPS.forEach((u,i)=>{const b=shopItem(i),l=SAVE.up[u.k]|0;if(inR(x,y,b,0)&&l<u.lv.length&&SAVE.bank>=u.lv[l][0]){SAVE.bank-=u.lv[l][0];SAVE.up[u.k]=l+1;store();mkDay(G.d)}});return}
+  UPS.forEach((u,i)=>{if(G.d<(u.from||0))return;const b=shopItem(i),l=SAVE.up[u.k]|0;if(inR(x,y,b,0)&&l<u.lv.length&&SAVE.bank>=u.lv[l][0]){SAVE.bank-=u.lv[l][0];SAVE.up[u.k]=l+1;store();mkDay(G.d)}});return}
  if(SCENE==='results'){if(!G.pass&&y>=180&&y<=202){const m=x>=150&&x<=236?'relaxed':x>=244&&x<=330?'normal':null;if(m){MODE=m;SAVE.mode=m;store()}return}
   if(!btn)return;if(x>=240){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}
   if(!G.pass){mkDay(G.d);SCENE='day';return}
