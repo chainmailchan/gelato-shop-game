@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v28';
+const VER='v29';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -90,9 +90,9 @@ const ENDING2=[[{h:'After closing'},'Three coats. Three empty cones. The tallest
  [{h:'End of chapter 2'},'"What does home taste like?" you ask.','"Warm," they say, together.','You look at the blast chiller. The blast chiller offers no suggestions.']];
 const ENDING=[[{h:'Closing time'},'The two in coats wait until the shop is empty. Then they take off their sunglasses. Their eyes glow like pilot lights.','"We come from a very warm place," says one. "We were sent to decide whether this planet is worth keeping."','"Your shop has bought it some time."'],
  [{h:'End of chapter 1'},'"Others will come. They will want more flavours. More shops. More cold."','They leave a tip in coins that are warm to the touch and not from any country you know.','Earth survives, for now. You are going to need a bigger freezer.']];
-TIPS[1].push([{h:'New today: the radio'},'Queue getting grumpy? Tap the Radio on the counter. For about ten seconds, music slowly refills the hearts of everyone waiting in the queue.','Then the radio needs a rest before it will play again. The yellow bar shows when it is ready.',{demo:'radio'}]);
+TIPS[1].push([{h:'New today: the radio'},'Queue getting grumpy? Tap the Radio on the counter. For about ten seconds, music slowly refills the hearts of everyone waiting, in the queue and at the counter.','Then the radio needs a rest before it will play again. The yellow bar shows when it is ready.',{demo:'radio'}]);
 const DEMOS={
- radio:{t:[{ic:'q',h:1,nt:1},{ic:'radio'},{ic:'q',h:3,nt:1},{ic:'radio',cd:1,nt:1}],c:['Hearts running low in the queue','Tap the Radio','Music refills hearts while it plays','Then it rests until the bar fills'],},
+ radio:{t:[{ic:'q',h:1,nt:1},{ic:'radio'},{ic:'q',h:3,nt:1},{ic:'radio',cd:1,nt:1}],c:['Hearts running low in the queue','Tap the Radio','Music refills everyone\'s hearts while it plays','Then it rests until the bar fills'],},
  serve:{t:[{ic:'cups'},{ic:'tub',f:0},{ic:'tub',f:1},{ic:'cust',order:[0,1]}],c:['Tap Cups to take a cup','Tap a flavour to scoop it','Tap the next flavour','Tap the customer to hand it over']},
  gelato:{t:[{ic:'fz'},{ic:'pick',f:0},{ic:'fz',f:0,done:1},{ic:'chill',f:0,p:.5},{ic:'chill',f:0,p:1,ok:1},{ic:'tub',f:0,full:1}],c:['Tap the Batch freezer','Pick a flavour','When it shows !, tap it to take the tray','Tap the Chiller to put the tray in','Tap it again while the bar is green','Tap the matching tub to refill it']},
  taste:{t:[{ic:'cust',taste:1,sl:1,nt:1},{ic:'tub',f:1},{ic:'cust',taste:1,sl:1},{ic:'cust',order:[1,0],nt:1}],c:['The bubble says taste, with one red dot','With empty hands, tap that flavour','Tap the customer to give the taste','Now they order as usual']},
@@ -251,7 +251,7 @@ function update(dt){
   if(G.clock>=1080){G.clock=1080;G.phase='closing';G.banner={s:'Closing time. Serve the last guests.',t:2}}}
  else if(G.phase==='closing'){G.closeT+=dt;if(!G.cust.length||G.closeT>45)endDay()}
  if(G.C.asst)updAsst(dt);if(G.starT>0)G.starT-=dt;
- if(G.radio.on>0){G.radio.on-=dt;G.cust.forEach(c=>{if(c.st==='line')c.p=Math.min(c.pm,c.p+.25*dt)})}else if(G.radio.cd>0)G.radio.cd-=dt;
+ if(G.radio.on>0){G.radio.on-=dt;G.cust.forEach(c=>{if(c.st==='line'||c.st==='toSpot'||c.st==='sample'||c.st==='order')c.p=Math.min(c.pm,c.p+.25*dt)})}else if(G.radio.cd>0)G.radio.cd-=dt;
  if(G.fz.st==='churn'){G.fz.t+=dt;if(G.fz.t>=G.churn)G.fz.st='done'}
  if(G.helper&&G.C.bin&&G.bin>=G.binMax){G.helpT+=dt;if(G.helpT>2.5){G.bin=0;G.litter=0;G.helpT=0;fx(L.bin.x+15,L.bin.y-12,'Helper emptied the bin','#bff5a0',1.6)}}else G.helpT=0;
  G.chill.forEach(s=>{if(s)s.t+=dt});
@@ -358,7 +358,7 @@ function drawPlayer(){const P=G.P,moving=P.act&&P.act.st==='walk';person(P.x,P.y
   else{R(hx-9,hy-4,18,7,'#a9b2ba');R(hx-8,hy-6,16,5,FL[h.f].c);if(h.q==='hard'){ctx.fillStyle='rgba(210,240,255,.8)';ctx.fillRect(hx-9,hy-7,18,10)}T(h.q==='ready'?'ready':h.q==='soft'?'soft':'hard',hx,hy-12,7,h.q==='ready'?'#2f8a2f':'#2c6fa0','center',1)}}}
 function drawCust(c){person(c.x,c.y,c.col,c.dir,c.st==='line'&&G.line.indexOf(c)>=0?c.bob*0:c.bob,c.kind);
  if(c.st==='line'||c.st==='sample'||c.st==='order'||c.st==='toSpot')for(let i=0;i<4;i++)heart(c.x-11+i*6,c.y-52,c.p>=i+.5);
- if(c.st==='line'&&G.radio.on>0){const t=(NOW*.8+c.bob)%1;ctx.globalAlpha=1-t;note(c.x+8,c.y-56-t*12,'#d7263d');ctx.globalAlpha=1}
+ if((c.st==='line'||c.st==='sample'||c.st==='order')&&G.radio.on>0){const t=(NOW*.8+c.bob)%1;ctx.globalAlpha=1-t;note(c.x+(c.st==='line'?8:-16),c.y-(c.st==='line'?56:40)-t*12,'#d7263d');ctx.globalAlpha=1}
  if(c.st==='sample'){bubble(c.x,c.y-56,64,46);if(c.taste>0)T('mmm',c.x,c.y-80,12,'#3b2a22','center',1);else{R(c.x-22,c.y-84,2,15,'#9aa0a8');scoop(c.x-21,c.y-86,c.sf,8);T('taste',c.x+9,c.y-85,11,'#3b2a22','center',1)}
   for(let i=0;i<c.sl;i++)R(c.x-2.5-(c.sl-1)*4+i*8,c.y-68,5,5,'#d7263d')}
  if(c.st==='order'){const bw=c.aff?66:56;bubble(c.x,c.y-56,bw,58);if(c.aff){holder(c.x-11,c.y-62,c.order,c.cont,c.top,2,1);T('+',c.x+10,c.y-74,11,'#3b2a22','center',1);mug(c.x+22,c.y-66,1.7)}else holder(c.x,c.y-62,c.order,c.cont,c.top,2);if(c.extra&&c.extra.length){rr(c.x+bw/2-10,c.y-121,20,14,3,'#d7263d','#fff');T('+'+c.extra.length,c.x+bw/2,c.y-113.5,10,'#fff','center')}}
