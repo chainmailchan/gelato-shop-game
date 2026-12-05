@@ -6,7 +6,7 @@ let S=1,VW=W,OX=0;
 function resize(){const d=window.devicePixelRatio||1,aw=innerWidth*d,ah=innerHeight*d;const s=Math.min(aw/W,ah/H);S=s;VW=Math.min(aw/s,W*1.35);OX=(VW-W)/2;cv.width=Math.round(VW*s);cv.height=Math.round(H*s);cv.style.width=VW*s/d+'px';cv.style.height=H*s/d+'px';ctx.imageSmoothingEnabled=false}
 addEventListener('resize',resize);resize();
 
-const FL=[{n:'Pistachio',a:'PIS',c:'#93c25c'},{n:'Chocolate',a:'CIO',c:'#7a4429'},{n:'Stracciatella',a:'STR',c:'#f6f1e4',sp:1},{n:'Strawberry',a:'FRA',c:'#ef6f8c'},{n:'Lemon',a:'LIM',c:'#f4dc5a'},{n:'Hazelnut',a:'NOC',c:'#c9995f'}];
+const FL=[{n:'Pistachio',a:'PIST',l:'PISTACHIO',c:'#93c25c'},{n:'Chocolate',a:'CHOC',l:'CHOCOLATE',c:'#7a4429'},{n:'Stracciatella',a:'CHIP',l:'CHOC CHIP',c:'#f6f1e4',sp:1},{n:'Strawberry',a:'STRAW',l:'STRAWBERRY',c:'#ef6f8c'},{n:'Lemon',a:'LEMON',l:'LEMON',c:'#f4dc5a'},{n:'Hazelnut',a:'HAZEL',l:'HAZELNUT',c:'#c9995f'}];
 const READY=6,LAST=19,WALL=[['#f3d7b6','#f7e0c4'],['#cfe6dc','#dcefe7'],['#e3daf0','#ece5f6'],['#d6e4f2','#e3edf7']],SPD=140,CSPD=52,QMAX=10;
 const MODES={relaxed:{n:'Relaxed',drain:.55,gap:[9,13],lunch:[6.5,9],hog:.08,hogN:[2,3],goal:[40,45,50,55,60,70,75,80,85,95,100,105,110,120,130,130,135,140,150,160],ex:40,melt:16},normal:{n:'Normal',drain:.8,gap:[6.5,10],lunch:[4.5,7],hog:.1,hogN:[2,3],tk:.7,goal:[55,60,65,70,80,95,100,105,110,120,125,130,135,145,155,160,165,170,180,190],ex:35,melt:11}};
 let MODE='relaxed';
@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v27';
+const VER='v28';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -85,7 +85,7 @@ const ENDING4=[[{h:'After closing'},'Three coats at the counter. Three empty cup
  [{h:'A gift'},'From inside its coat it takes a slim silver wand. "Our finest machine. Point it at any bowl and it makes gelato in an instant."','You try it. A perfect scoop appears, perfectly cold, perfectly smooth. It tastes of nothing whatsoever.','"Yes," says the visitor, a little sadly. "That is why we came."'],
  [{h:'The End'},'The shadows leave that night and the weather goes back to normal. A review appears on the door in ruled handwriting: "WARM. COLD. MORE THAN ADEQUATE. WE WILL RETURN, AS CUSTOMERS." ★★★★★','You keep the wand in a drawer for emergencies. The gelato it makes is, in fairness, adequate.','You go on making your own. Thank you for playing.']];
 const ENDING3=[[{h:'After closing'},'The shadow is still there. So are the visitors, fanning themselves happily in the 41-degree evening.','"You have tried," says the tallest. "Stick. Pain. We respect the effort. But home is warm and your dessert is cold. Perhaps it cannot be done."','Across the square the café is closing. Someone carries out one last tiny cup of espresso, steaming.'],
- [{h:'End of chapter 3'},'You look at the espresso. You look at the tub of stracciatella.','Hot, poured over cold.','"Come back tomorrow," you say.']];
+ [{h:'End of chapter 3'},'You look at the espresso. You look at the tub of choc chip.','Hot, poured over cold.','"Come back tomorrow," you say.']];
 const ENDING2=[[{h:'After closing'},'Three coats. Three empty cones. The tallest one speaks.','"At home we have machines that make anything cold in an instant. It is perfect. It tastes of nothing. We did not know food could taste of something until we came here."','"So we have one request. Make us the flavour of home."'],
  [{h:'End of chapter 2'},'"What does home taste like?" you ask.','"Warm," they say, together.','You look at the blast chiller. The blast chiller offers no suggestions.']];
 const ENDING=[[{h:'Closing time'},'The two in coats wait until the shop is empty. Then they take off their sunglasses. Their eyes glow like pilot lights.','"We come from a very warm place," says one. "We were sent to decide whether this planet is worth keeping."','"Your shop has bought it some time."'],
@@ -338,7 +338,7 @@ function drawCounter(){
  L.tubs.forEach((t,i)=>{if(i>=G.nf)return;const n=G.tubs[i];R(t.x,t.y+2,t.w,t.h-2,'#9aa4ad');R(t.x+2,t.y+4,t.w-4,t.h-6,'#5d666f');
   const fh=Math.round((t.h-6)*n/G.tubMax);if(n>0){R(t.x+2,t.y+t.h-2-fh,t.w-4,fh,FL[i].c);if(FL[i].sp)for(let k=0;k<(t.w>30?6:4);k++)R(t.x+5+k*5,t.y+t.h-3-((k*7)%Math.max(1,fh)),1,1,'#3b2a22')}
   else if(Math.sin(G.t*6)>0)T('empty',t.x+t.w/2,t.y+t.h/2+2,8,'#ff9aa8','center',1);
-  R(t.x+(t.w>30?4:0),t.y+t.h+1,t.w-(t.w>30?8:0),7,'#fff6e8');T(t.w>30?FL[i].a+' '+n:FL[i].a,t.x+t.w/2,t.y+t.h+5,t.w>30?8:7,'#3b2a22','center',1);if(t.w<=30&&n>0)T(String(n),t.x+t.w/2,t.y+9,8,FL[i].sp||i===4?'#3b2a22':'#fff','center',1)});
+  R(t.x-(t.w>30?2:1),t.y+t.h+1,t.w+(t.w>30?4:2),8,'#fff6e8');T(t.w>30?FL[i].l:FL[i].a,t.x+t.w/2,t.y+t.h+5.5,7,'#3b2a22','center',1);if(n>0)T(String(n),t.x+t.w/2,t.y+9,8,FL[i].sp||i===4?'#3b2a22':'#fff','center',1)});
  if(G.C.top){jar(313,140,1.2);T('Sprinkles',313,113,7,'#5a3a28','center')}
  if(G.d>=1){const r=G.radio;radio(165,140,1.1,r.on>0,r.cd);T('Radio',165,113,7,'#5a3a28','center');if(r.on<=0&&r.cd>0)bar(153,143,24,1-r.cd/35,'#ffd34d')}
  if(G.C.aff){espm(240,140,1.1);T('Espresso',240,108,7,'#5a3a28','center')}
@@ -387,7 +387,7 @@ function drawUndo(){const b=ub(),on=canUndo();rr(b.x,b.y,b.w,b.h,6,on?'#2a1a2e':
  ctx.fillStyle=on?'#ffe27a':'#8a7a90';ctx.beginPath();ctx.moveTo(b.x+b.w/2-9,b.y+8);ctx.lineTo(b.x+b.w/2-2,b.y+12);ctx.lineTo(b.x+b.w/2-9,b.y+16);ctx.fill();
  T('Undo',b.x+b.w/2,b.y+b.h-8,8,on?'#fdeee0':'#8a7a90','center',1)}
 function drawPicker(){rr(232,86,242,46,4,'#2a1a2e','#ffe27a');T('Pick a flavour to churn',240,93,8,'#fdeee0');
- const pw=236/G.nf;FL.slice(0,G.nf).forEach((f,i)=>{const x=236+i*pw,y=99;rr(x,y,pw-4,29,3,'#4a3a50');if(G.nf>4){scoop(x+pw/2-2,y+9,i,5);T(f.a,x+pw/2-2,y+22,8,'#fdeee0','center',1)}else{scoop(x+11,y+14,i,6);T(f.a,x+34,y+14,9,'#fdeee0','center',1)}})}
+ const pw=236/G.nf;FL.slice(0,G.nf).forEach((f,i)=>{const x=236+i*pw,y=99;rr(x,y,pw-4,29,3,'#4a3a50');if(G.nf>4){scoop(x+pw/2-2,y+9,i,5);T(f.a,x+pw/2-2,y+22,8,'#fdeee0','center',1)}else{scoop(x+8,y+14,i,5);T(f.l,x+35,y+14.5,7,'#fdeee0','center',1)}})}
 function overlay(lines,btn,btn2){ctx.fillStyle='rgba(29,22,38,.88)';ctx.fillRect(-OX-1,0,VW+2,H);rr(40,22,400,226,6,'#fff6e8','#3b2a22');
  let y=38;lines.forEach(l=>{if(l.demo){drawDemo(l.demo)}else if(l.mode){y=188;['relaxed','normal'].forEach((m,i)=>{const x=150+i*94;rr(x,y-6,86,18,4,MODE===m?'#3b2a22':'#fff6e8','#3b2a22');T(MODES[m].n,x+43,y+3,9,MODE===m?'#fff6e8':'#3b2a22','center',1)});y+=20}else if(l.rows){[0,1,2,3].forEach(c=>{const ry=79+c*20,un=SAVE.day>=c*5;T('Chapter '+(c+1),56,ry,10,'#2a1a14');[0,1,2,3,4].forEach(i=>{const d=c*5+i,ok=SAVE.day>=d,st=SAVE.stars[d];rr(120+i*45,ry-8,41,16,3,ok?'#fffaf2':'#f3e8d8',ok?'#c9a27a':'#e2d5c3');T(st?(st>1?'★★':'★☆'):ok?'day '+(d+1):'--',140.5+i*45,ry+.5,st?10:8,ok?'#2a1a14':'#b9a797','center')});rr(352,ry-8,72,16,4,un?'#d7263d':'#efe3d3');T(un?'Play':'Locked',388,ry+.5,9,un?'#fff':'#9a8a80','center')});y=150}else if(l.lab){T(l.lab,240,171,9,'#6d5a52','center')}else if(l.h){T(l.h,240,y,14,'#d7263d','center',1);y+=18}else{wrap(l,368,10).forEach(s=>{T(s,56,y,10,'#2a1a14');y+=13});y+=4}});
  if(btn2){rr(112,212,120,26,5,'#d7263d');T(btn,172,225,11,'#fff','center',1);rr(248,212,120,26,5,'#fff6e8','#3b2a22');T(btn2,308,225,11,'#3b2a22','center',1)}else{rr(180,212,120,26,5,'#d7263d');T(btn,240,225,11,'#fff','center',1)}}
