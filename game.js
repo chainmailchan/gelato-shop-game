@@ -18,7 +18,7 @@ const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
 const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v21';
+const VER='v22';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -138,7 +138,7 @@ function mkDay(d){const M=MODES[MODE],C=DAYS[d],u=(SAVE&&SAVE.up)||{},lv=k=>u[k]
   tubs,tubMax:tm,hard:[22,34,46][lv('window')],spd:SPD*[1,1.15,1.3,1.45][lv('shoes')],drain:M.drain*[1,.85,.7][lv('comfy')],nChill:lv('chill2')?2:1,churn:[4,2.5,1.8][lv('turbo')],helper:lv('helper'),helpT:0,
   fz:{st:'idle',f:-1,t:0},chill:[null,null],bin:0,binMax:[8,14,20][lv('bin')],litter:0,
   P:{x:200,y:116,dir:1,path:[],hands:null,act:null,t:0},q:[],cust:[],line:[],spawnT:1,fx:[],picker:false,
-  aliens:0,alienGood:0,alienBad:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
+  aliens:0,alienGood:0,alienBad:0,starT:0,starN:0,heatT:0,radio:{on:0,cd:0},N:{x:274,y:106,st:'idle',t:0,c:null,f:-1,dir:1,w:0},over:false,paused:false,banner:null,t:0,pass:false}}
 function begin(d){mkDay(d);PAGES=[STORY[d],...TIPS[d]].map((p,i)=>i===0?[{h:d>0&&d%5===0?'Chapter '+(d/5+1)+', day '+(d+1):'Day '+(d+1)},...p]:p);PAGES[PAGES.length-1]=[...PAGES[PAGES.length-1],'Goal today: $'+G.goal+' by 18:00 ($'+G.expert+' for two stars).'];PG=0;DEMO0=NOW;AFTER=()=>{SCENE='day'};SCENE='pages'}
 function updAsst(dt){const N=G.N,c=N.c,ok=c&&c.st==='sample'&&c.taste<=0&&c.spot!=null&&G.cust.includes(c);
  const go=(tx,ty)=>{const dx=tx-N.x,dy=ty-N.y,d=Math.hypot(dx,dy),st=150*dt;if(Math.abs(dx)>1)N.dir=dx>0?1:-1;N.w+=dt;if(d<=st){N.x=tx;N.y=ty;return true}N.x+=dx/d*st;N.y+=dy/d*st;return false};
@@ -196,7 +196,7 @@ function updCust(c,dt){
  if((c.st==='line'||c.st==='sample'||c.st==='order')&&c.p<=0)leave(c,true);
 }
 function same(h,c){return (h.k||'cup')===c.cont&&!!h.top===!!c.top&&!!h.aff===!!c.aff&&h.s.length===c.order.length&&[...h.s].sort().join()===[...c.order].sort().join()}
-function pay(c){const tip=Math.max(0,Math.floor(c.p)),v=(c.acc||0)+tip;G.coins+=v;G.served++;fx(c.x,c.y-56,'+$'+v+(tip?' (tip '+tip+')':''),'#ffe27a',1.4);
+function pay(c){const tip=Math.max(0,Math.floor(c.p)),v=(c.acc||0)+tip,c0=G.coins;G.coins+=v;[[G.goal,1,'★ One star reached!'],[G.expert,2,'★★ Two stars reached!']].forEach(([t,n,m])=>{if(c0<t&&G.coins>=t){G.starT=1.6;G.starN=n;fx(240,44,m,'#ffd34d',2.2)}});G.served++;fx(c.x,c.y-56,'+$'+v+(tip?' (tip '+tip+')':''),'#ffe27a',1.4);
  c.cup=!!G.C.bin&&!!c.hadCup;c.ate=c.cont;if(c.kind==='alien'){G.alienGood++;c.say='Sufficient. For now.';c.sayT=2.5}else if(Math.random()<.3){c.say=HINTS[ri(HINTS.length)];c.sayT=3.2}leave(c,false)}
 
 /* ---------- player ---------- */
@@ -247,7 +247,7 @@ function update(dt){
    if(G.aliens<G.C.alien&&G.clock>=780+G.aliens*90)spawn('alien')}
   if(G.clock>=1080){G.clock=1080;G.phase='closing';G.banner={s:'Closing time. Serve the last guests.',t:2}}}
  else if(G.phase==='closing'){G.closeT+=dt;if(!G.cust.length||G.closeT>45)endDay()}
- if(G.C.asst)updAsst(dt);
+ if(G.C.asst)updAsst(dt);if(G.starT>0)G.starT-=dt;
  if(G.radio.on>0){G.radio.on-=dt;G.cust.forEach(c=>{if(c.st==='line')c.p=Math.min(c.pm,c.p+.25*dt)})}else if(G.radio.cd>0)G.radio.cd-=dt;
  if(G.fz.st==='churn'){G.fz.t+=dt;if(G.fz.t>=G.churn)G.fz.st='done'}
  if(G.helper&&G.C.bin&&G.bin>=G.binMax){G.helpT+=dt;if(G.helpT>2.5){G.bin=0;G.litter=0;G.helpT=0;fx(L.bin.x+15,L.bin.y-12,'Helper emptied the bin','#bff5a0',1.6)}}else G.helpT=0;
@@ -365,9 +365,15 @@ function drawBadges(){const all=[];if(G.P.act)all.push(G.P.act.a);all.push(...G.
  all.forEach((a,i)=>{const k=a.k+(a.i??a.x??'');if(a.k==='walk'){R(a.x-4,117,8,2,'#d7263d');R(a.x-1,114,2,8,'#d7263d')}const n=seen[k]=(seen[k]||0)+1;let x,y;
   if(a.k==='spot'){x=L.spots[a.i].cx+12;y=196}else{const r=pt(a);x=r.x+r.w-2;y=r.y+2}
   x+= (n-1)*9;ctx.fillStyle='#d7263d';ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();T(String(i+1),x,y+.5,8,'#fff','center',1)})}
-function drawHUD(){R(-OX-1,0,VW+2,16,'#2a1a2e');
- T('Day '+(G.d+1)+'  '+(G.phase==='prep'?'Prep ':G.phase==='closing'?'Closing ':'Open ')+clk(G.clock),6,8,10,'#fdeee0','left',1);
- T('$'+G.coins+' / $'+G.goal,250,8,10,G.coins>=G.goal?'#bff5a0':'#ffe27a','right',1);bar(256,6,90,G.coins/G.expert,'#ffe27a','#4a3a50');R(256+90*G.goal/G.expert,4,1,7,'#fff');
+function drawHUD(){R(-OX-1,0,VW+2,24,'#2a1a2e');
+ T('Day '+(G.d+1),6,7,10,'#fdeee0','left',1);T((G.phase==='prep'?'Prep ':G.phase==='closing'?'Closing ':'Open ')+clk(G.clock),6,18,9,'#cbb9c9','left');
+ const c=G.coins,g=G.goal,e=G.expert,mx=e*1.25,bx=136,bw=250,col=c>=e?'#ff8fc0':c>=g?'#8fe38f':'#ffe27a';
+ T('$'+c,bx-6,8,13,col,'right',1);
+ R(bx,4,bw,8,'#4a3a50');R(bx,4,Math.min(1,c/mx)*bw,8,col);R(bx,4,bw,1,'rgba(255,255,255,.18)');
+ [[g,'★',1],[e,'★★',2]].forEach(([v,lab,n])=>{const x=Math.round(bx+bw*v/mx),on=c>=v,pop=on&&G.starT>0&&G.starN===n?1+Math.sin(G.starT*10)*.25:1;
+  R(x-.5,2,1.5,12,on?'#fff':'#b9a7c0');ctx.fillStyle=on?'#ffd34d':'#3a2a44';ctx.beginPath();ctx.arc(x,8,6.5*pop,0,7);ctx.fill();ctx.strokeStyle=on?'#fff':'#8a7a92';ctx.lineWidth=1;ctx.stroke();
+  T(n>1?'2':'1',x,8.5,8,on?'#3b2a22':'#b9a7c0','center');T(lab+' $'+v,x,19,8,on?'#ffd34d':'#cbb9c9','center')});
+ if(c>e)T('+$'+(c-e),bx+bw-2,19,8,'#ff8fc0','right');
  T('Angry '+G.angry,400,8,9,'#ff9aa8','left');
  R(460,3,4,10,'#fdeee0');R(467,3,4,10,'#fdeee0')}
 function ub(){return OX>=46?{x:W+OX-44,y:200,w:40,h:40}:{x:436,y:228,w:40,h:38}}
