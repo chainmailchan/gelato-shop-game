@@ -16,36 +16,39 @@ const L={cups:{x:26,y:36,w:34,h:44,px:43,py:116},cones:{x:150,y:36,w:32,h:44,px:
  esp:{x:226,y:108,w:28,h:32,px:240,py:116},radio:{x:150,y:112,w:30,h:28,px:165,py:116},
  spots:[{cx:364,cy:228,px:364,py:116},{cx:436,cy:228,px:436,py:116}],
  bin:{x:22,y:206,w:30,h:40,px:62,py:240},gate:{x:104,y:116},gateF:{x:104,y:206}};
-const HINTS=['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.'];
+const HINTS=[['That man in the long coat asked if it could be colder.','Did you see the review out front? It just says ADEQUATE.','My neighbour never takes his sunglasses off. Even at night.','Someone ate a cup in one bite. The cup too.','The man in the coat asked me which star is ours. I said the sun. He wrote it down.','Odd lights over the hills again last night.'],
+ ['Those two in coats were taking notes on the queue. Like inspectors.','One of them asked me what "delicious" means.','I heard one say "if the dessert fails, the planet fails". Tourists!','The paper says three weather balloons are parked over town. Three!','He held his cone like it was evidence.','They told me their own food is perfect and tastes of nothing.'],
+ ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
+ ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v23';
+const VER='v24';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
  {nf:4,taste:.3,hog:1,bin:1,alien:0,gap:1,cone:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:.95,cone:1},{nf:4,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1},{nf:6,taste:.3,hog:1,bin:1,alien:1,gap:.95,cone:1,top:1},{nf:6,taste:.3,hog:1,bin:1,alien:3,gap:.9,cone:1,top:1},
  {nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,heat:1},{nf:6,taste:.3,hog:1,bin:1,alien:1,gap:.9,cone:1,top:1},{nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,group:.25},{nf:6,taste:.3,hog:1,bin:1,alien:1,gap:.95,cone:1,top:1,group:.25,asst:1},{nf:6,taste:.3,hog:1,bin:1,alien:3,gap:.9,cone:1,top:1,group:.3,asst:1,heat:1},
  {nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,group:.2,asst:1,aff:.35},{nf:6,taste:.3,hog:1,bin:1,alien:1,gap:.95,cone:1,top:1,group:.25,asst:1,aff:.35},{nf:6,taste:.3,hog:1,bin:1,alien:0,gap:.95,cone:1,top:1,group:.25,asst:1,aff:.35,heat:1},{nf:6,taste:.3,hog:1,bin:1,alien:2,gap:.9,cone:1,top:1,group:.3,asst:1,aff:.4},{nf:6,taste:.3,hog:1,bin:1,alien:3,gap:.9,cone:1,top:1,group:.3,asst:1,aff:.4,heat:1}];
-const UPS=[{k:'chill2',n:'Second chiller',lv:[[60,'Chill two trays at once']]},
- {k:'shoes',n:'Fast shoes',lv:[[50,'Walk 15% faster'],[120,'Walk 30% faster'],[240,'Walk 45% faster']]},
- {k:'tubs',n:'Deeper tubs',lv:[[60,'Tubs hold 11 scoops, not 8'],[130,'Tubs hold 14 scoops']]},
- {k:'window',n:'Smart chiller',lv:[[55,'Gelato stays ready longer'],[110,'Ready for much longer']]},
- {k:'comfy',n:'Shade awning',lv:[[80,'Everyone is more patient'],[160,'Much more patient']]},
- {k:'turbo',n:'Turbo freezer',lv:[[90,'Batches churn faster'],[220,'Churn faster still']]},
- {k:'helper',n:'Bin helper',lv:[[200,'Empties a full bin for you']]},
- {k:'insul',n:'Insulated display',from:10,lv:[[70,'Tubs melt 30% slower in heat'],[150,'Tubs melt 50% slower']]}];
+const UPS=[{k:'chill2',n:'Second chiller',lv:[[80,'Chill two trays at once']]},
+ {k:'shoes',n:'Fast shoes',lv:[[70,'Walk 15% faster'],[180,'Walk 30% faster'],[360,'Walk 45% faster']]},
+ {k:'tubs',n:'Deeper tubs',lv:[[80,'Tubs hold 11 scoops, not 8'],[200,'Tubs hold 14 scoops']]},
+ {k:'window',n:'Smart chiller',lv:[[70,'Gelato stays ready longer'],[170,'Ready for much longer']]},
+ {k:'comfy',n:'Shade awning',lv:[[110,'Everyone is more patient'],[260,'Much more patient']]},
+ {k:'turbo',n:'Turbo freezer',lv:[[130,'Batches churn faster'],[320,'Churn faster still']]},
+ {k:'helper',n:'Bin helper',lv:[[300,'Empties a full bin for you']]},
+ {k:'insul',n:'Insulated display',from:10,lv:[[90,'Tubs melt 30% slower in heat'],[200,'Tubs melt 50% slower']]}];
 const ROM=['','I','II','III'];
 const STORY=[
  ['You sold the car, signed the lease and bought a second-hand batch freezer. Today the gelateria opens.','Two flavours. One chiller. No idea what you are doing.'],
  ['A review was taped to the door this morning: "COLD. ACCEPTABLE." The handwriting looks like it was done with a ruler.','A man in a long coat stood outside most of the night, watching the freezer through the window. It is July.'],
  ['The council has put a bin outside, with a letter about "cup-related incidents".','Another review: "YOUR SUN IS WEAK. YOUR DESSERT IS STRONG." You decide it is a compliment and add a third flavour.'],
- ['Strawberry arrives today. So do the people who treat tasting spoons as lunch.','The man in the coat has brought a friend. It is 34 degrees. Neither of them is sweating.'],
+ ['Strawberry arrives today. So do the people who treat tasting spoons as lunch.','The man in the coat has brought a friend. It is 34 degrees. Neither of them is sweating.','"Assessment proceeding," one of them says into his sleeve.'],
  ['A note under the door: "FINAL ASSESSMENT TODAY. BRING MORE COLD." It is signed with a drawing of three suns.','You are fairly sure the food inspector does not sign like that.'],
  ['The bank said yes. Shop number two opens today by the beach, with twice the passing trade and a fine view of the car park.','The two in coats were first in line. One asked, very quietly, whether you also sell "the pointed edible cup".'],
- ['A review on the new door: "LOCATION TWO IS ALSO COLD. WE BROUGHT OUR OWN DESSERT TO COMPARE. OURS IS COLDER. OURS TASTES OF NOTHING."','You cannot tell whether that is a complaint or a confession.'],
+ ['A review on the new door: "LOCATION TWO IS ALSO COLD. WE BROUGHT OUR OWN DESSERT TO COMPARE. OURS IS COLDER. OURS TASTES OF NOTHING."','You cannot tell whether that is a complaint or a confession.','You are starting to think they are not from the council. Or the country. Or, possibly, the planet.'],
  ['A child asked for sprinkles yesterday and you had none. Never again.','The visitors watched the sprinkles jar arrive with the stillness of cats watching a bird.'],
- ['Lemon and hazelnut join the display. Six flavours. You finally feel like a real gelateria.','New review: "SIX IS MORE THAN FOUR. CONTINUE."'],
+ ['Lemon and hazelnut join the display. Six flavours. You finally feel like a real gelateria.','New review: "SIX IS MORE THAN FOUR. CONTINUE." Under it, smaller: "THE DECISION ABOUT YOUR PLANET IS NOT YET MADE."'],
  ['Another note under the door, three suns again: "GROUP ASSESSMENT TODAY. THREE OF US. WE ARE HUNGRY IN THE WAY YOUR SPECIES IS HUNGRY."','You make extra of everything.'],
- ['Shop number three, in the old town, opens in the hottest week anyone can remember. The weather forecast is just a picture of a shrug.','You keep thinking about the visitors. How do you make gelato that tastes warm?'],
+ ['Shop number three, in the old town, opens in the hottest week anyone can remember. The weather forecast is just a picture of a shrug.','So: visitors from somewhere very hot, sent to decide whether Earth is worth keeping, and so far the only thing in its favour is your gelato.','They have asked for the flavour of home. Home is warm. How do you make gelato that tastes warm?'],
  ['The heat broke overnight. So did your first idea, chilli chocolate. The visitors tried it and filed a report titled "PAIN IS NOT A FLAVOUR."','Back to the drawing board. At least it is busy.'],
  ['Families have found the shop, and one person now orders for two.','Your second idea was cinnamon. Review: "THIS IS THE FLAVOUR OF A SMALL BROWN STICK. HOME IS NOT A STICK."'],
  ['You have hired help. Nico is seventeen, cheerful, and extremely generous with tasting spoons, which suits everyone.','Nico has a theory about the visitors: "They never blink. I think they are from Sweden."'],
@@ -197,7 +200,7 @@ function updCust(c,dt){
 }
 function same(h,c){return (h.k||'cup')===c.cont&&!!h.top===!!c.top&&!!h.aff===!!c.aff&&h.s.length===c.order.length&&[...h.s].sort().join()===[...c.order].sort().join()}
 function pay(c){const tip=Math.max(0,Math.floor(c.p)),v=(c.acc||0)+tip,c0=G.coins;G.coins+=v;[[G.goal,1,'★ One star reached!'],[G.expert,2,'★★ Two stars reached!']].forEach(([t,n,m])=>{if(c0<t&&G.coins>=t){G.starT=1.6;G.starN=n;fx(240,44,m,'#ffd34d',2.2)}});G.served++;fx(c.x,c.y-56,'+$'+v+(tip?' (tip '+tip+')':''),'#ffe27a',1.4);
- c.cup=!!G.C.bin&&!!c.hadCup;c.ate=c.cont;if(c.kind==='alien'){G.alienGood++;c.say='Sufficient. For now.';c.sayT=2.5}else if(Math.random()<.3){c.say=HINTS[ri(HINTS.length)];c.sayT=3.2}leave(c,false)}
+ c.cup=!!G.C.bin&&!!c.hadCup;c.ate=c.cont;if(c.kind==='alien'){G.alienGood++;c.say='Sufficient. For now.';c.sayT=2.5}else if(Math.random()<.35){const hs=HINTS[Math.floor(G.d/5)];c.say=hs[ri(hs.length)];c.sayT=3.2}leave(c,false)}
 
 /* ---------- player ---------- */
 function pt(a){if(a.k==='walk')return{px:a.x,py:116,x:a.x-8,y:106,w:12,h:8};if(a.k==='tub')return L.tubs[a.i];if(a.k==='chill')return L.chill[a.i];if(a.k==='spot')return L.spots[a.i];return L[a.k]}
