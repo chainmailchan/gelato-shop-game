@@ -21,7 +21,7 @@ const HINTS=[['That man in the long coat asked if it could be colder.','Did you 
  ['Hottest week ever, and the coat people look delighted.','They told my kid their home is "much warmer, and much further".','That shadow over the old town has not moved in two days.','I asked where they are from. He pointed up. Then he said "Sweden".','Apparently they are scoring us. On gelato. Us as in everyone.','They want a flavour that tastes like their home. Their home is hot.'],
  ['The whole town knows now. Nobody wants to say it out loud.','My gran says be nice to them, they decide things.','Two shadows now. Do your best, eh?','They can make anything cold in a second. They just cannot make it taste.','No pressure, but the planet is counting on your coffee thing.','Hot and cold at once. Maybe that is what home tastes like to them.']];
 const COLS=['#4f7cac','#c0587e','#e0a030','#5b9e7d','#8a6bbf','#d0683a'];
-const VER='v25';
+const VER='v26';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n);
 const mkOrder=(n,af)=>(af||(G.C.aff&&Math.random()<G.C.aff))?{order:Array.from({length:Math.min(n,2)},()=>ri(G.nf)),cont:'cup',top:false,aff:true}:{order:Array.from({length:n},()=>ri(G.nf)),cont:G.C.cone&&Math.random()<.45?'cone':'cup',top:!!(G.C.top&&Math.random()<.35),aff:false};
 const DAYS=[{nf:2,taste:0,hog:0,bin:0,alien:0,gap:1.15},{nf:2,taste:.3,hog:0,bin:0,alien:1,gap:1.05},{nf:3,taste:.3,hog:0,bin:1,alien:0,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:1,gap:1},{nf:4,taste:.3,hog:1,bin:1,alien:2,gap:.9},
@@ -377,8 +377,8 @@ function drawHUD(){R(-OX-1,0,VW+2,24,'#2a1a2e');
   R(x-.5,2,1.5,12,on?'#fff':'#b9a7c0');ctx.fillStyle=on?'#ffd34d':'#3a2a44';ctx.beginPath();ctx.arc(x,8,6.5*pop,0,7);ctx.fill();ctx.strokeStyle=on?'#fff':'#8a7a92';ctx.lineWidth=1;ctx.stroke();
   T(n>1?'2':'1',x,8.5,8,on?'#3b2a22':'#b9a7c0','center');T(lab+' $'+v,x,19,8,on?'#ffd34d':'#cbb9c9','center')});
  if(c>e)T('+$'+(c-e),bx+bw-2,19,8,'#ff8fc0','right');
- T('Angry '+G.angry,400,8,9,'#ff9aa8','left');
- R(460,3,4,10,'#fdeee0');R(467,3,4,10,'#fdeee0')}
+ T('Angry '+G.angry,398,8,9,'#ff9aa8','left');
+ rr(451,2,25,20,4,'#4a3a50');R(457,5,5,14,'#fdeee0');R(465,5,5,14,'#fdeee0')}
 function ub(){return OX>=46?{x:W+OX-44,y:200,w:40,h:40}:{x:436,y:228,w:40,h:38}}
 function canUndo(){return G.q.length>0||(G.P.act&&G.P.act.st==='walk')}
 function undo(){const P=G.P;if(G.q.length){G.q.pop();fx(P.x,P.y-44,'Undone','#fdeee0',.7)}else if(P.act&&P.act.st==='walk'){P.act=null;P.path=[];fx(P.x,P.y-44,'Undone','#fdeee0',.7)}}
@@ -451,7 +451,7 @@ function tap(x,y){
   if(G.one){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}
   if(G.d%5===4){const d=G.d;PAGES=[ENDING,ENDING2,ENDING3,ENDING4][(d-4)/5];PG=0;AFTER=d>=LAST?()=>{SCENE='menu';mkDay(LAST)}:()=>{mkDay(d+1);SCENE='shop'};SCENE='pages'}else{mkDay(G.d+1);SCENE='shop'}return}
  if(G.paused){if(btn&&x>=240){SCENE='menu';mkDay(Math.min(LAST,SAVE.cur));return}G.paused=false;return}
- if(y<22&&x>440){G.paused=true;return}
+ if(y<28&&x>440){G.paused=true;return}
  if(G.picker){G.picker=false;for(let i=0;i<G.nf;i++){const pw=236/G.nf,bx=236+i*pw;if(x>=bx&&x<=bx+pw-4&&y>=97&&y<=130){G.q.push({k:'freezer',f:i});return}}if(x>=232&&x<=474&&y>=86&&y<=132)return}
  if(inR(x,y,ub(),3)){if(canUndo())undo();return}
  const t=targetAt(x,y);
