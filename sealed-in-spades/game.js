@@ -2,7 +2,7 @@
 /* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapter 1 (Spades) only. Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v2', KEY = 'sealed_in_spades_v1';
+const VER = 'v5', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -84,13 +84,13 @@ const STORY = [
   ['The cheapest pitch in the Grand Royale is a strip of lobby between the casino doors and a potted palm. You hang up your sign, IN SPADES, and set out your first two flavours.',
     'A man in a dinner jacket reads the sign, looks at the gelato spade in your hand, and nods very slowly. "So it is true," he says. "The Spade is here."'],
   ['There was a note under the tip jar this morning: "PACKAGE RECEIVED. SMOOTH. NO ICE CRYSTALS. EXCELLENT WORK." You did not know it was work.',
-    'Gianduja joins the display tonight. A gentleman with a monocle has booked a place in your queue. You do not take bookings.'],
+    'Gianduja joins the display tonight. A gentleman with a monocle is expected. He has sent word ahead that he requires three scoops and absolute discretion.'],
   ['Pistachio tonight, and takeaway. You bought a roll of seals, so nobody can say a tub was opened on the way home. Each one reads: UNBROKEN = UNOPENED.',
     'Three guests have photographed the seal. One saluted it.'],
   ['Vanilla arrives. So does a new habit: some guests now slide their order across the counter face down, then study the ceiling.',
     '"The palm has ears," one of them whispers. You check. It is a palm.'],
-  ['A stranger stopped by after closing and asked for something "churned, not stirred". You had no idea what that meant, so you made an Old Fashioned gelato. It goes on sale tonight.',
-    'Colonel Pique and Dame Pique will both visit. They work for the same people and do not trust each other at all.',
+  ['A stranger stopped by after closing and asked for something "churned, not stirred". You had no idea what that meant, so you made an Old Fashioned cocktail-flavoured gelato. It goes on sale tonight.',
+    'Colonel Blackwood and Lady Blackwood will both visit. They work for the same people and do not trust each other at all.',
     'Nobody in the casino has placed a bet since you opened. They are all too busy watching your counter.']];
 const TIPS = [
   [[{ h: 'How to serve' }, 'Tap things in order and your server walks to each. Red numbers show the queue. Tap the server to cancel them all.', 'Each flavour is a card: A, 2, 3 and so on. Tap Tubs, then the flavours on the customer\'s order, then the customer. A wrong tub goes in the Trash.', { demo: 'serve' }],
@@ -100,11 +100,11 @@ const TIPS = [
     [{ h: 'New tonight: the gramophone' }, 'Queue getting restless? Tap the Gramophone. For ten seconds the music refills everyone\'s hearts.', 'Then it needs a rest before it will play again.', { demo: 'music' }]],
   [[{ h: 'New tonight: seals' }, 'Pistachio, the 4, joins the display. Its pan starts low.', 'A black tub on an order means a sealed takeaway. Scoop the flavours first, then tap Seals, then the customer. A seal pays $1 extra. A seal nobody asked for is a wrong order.', { demo: 'seal' }]],
   [[{ h: 'New tonight: secret orders' }, 'Vanilla, the 5, joins the display. Its pan starts low.', 'Customers in dark glasses order face down. With empty hands, tap them to turn the card over. It turns back after a few seconds, so remember it. Tap again for another look.', { demo: 'secret' }]],
-  [[{ h: 'New tonight: Old Fashioned' }, 'Your first cocktail flavour joins the display, marked with a small glass. Its pan starts low, and there are six pans now.', 'Colonel Pique and Dame Pique each want tastes, then three scoops. Start your batches early.']]];
-const CHAT = ['Everyone here is a professional gambler. Nobody seems to be gambling.', 'I am a dentist. Please do not ask me about teeth.', 'Is it true you are the Spade? Forget I asked.', 'Six hours at the roulette table. Nobody has spun it.', 'The quiet people drinking tea in the corner are not with us. Remember that.', 'Somebody left a joker in my shoe.', 'My wife thinks I am at home. She is at table nine, watching me.', 'Rank means nothing here. I respect that.'];
+  [[{ h: 'New tonight: Old Fashioned' }, 'Your first cocktail flavour joins the display, marked with a small glass. Its pan starts low, and there are six pans now.', 'Colonel Blackwood and Lady Blackwood each want tastes, then three scoops. Start your batches early.']]];
+const CHAT = ['Everyone here is a professional gambler. Nobody seems to be gambling.', 'I am here for the conference. Do not ask which one.', 'Is it true you are the Spade? Forget I asked.', 'Six hours at the roulette table. Nobody has spun it.', 'The quiet people drinking tea in the corner are not with us. Remember that.', 'Somebody left a joker in my shoe.', 'My wife thinks I am at home. She is at table nine, watching me.', 'Rank means nothing here. I respect that.'];
 const GUEST = {
-  colonel: { n: 'Colonel Pique', hi: ['', 'The moon is full. As am I, nearly.', '', '', 'Do not look at Dame Pique.'], ok: 'Outstanding. Burn the recipe.', bad: 'Spades will hear of this.' },
-  dame: { n: 'Dame Pique', hi: ['', '', '', 'I was never here. Three scoops.', 'Do not look at the Colonel.'], ok: 'Divine. Trust no one.', bad: 'Spades never forgets.' } };
+  colonel: { n: 'Colonel Blackwood', hi: ['', 'The moon is full. As am I, nearly.', '', '', 'Do not look at Lady Blackwood.'], ok: 'Outstanding. Burn the recipe.', bad: 'Spades will hear of this.' },
+  dame: { n: 'Lady Blackwood', hi: ['', '', '', 'I was never here. Three scoops.', 'Do not look at the Colonel.'], ok: 'Divine. Trust no one.', bad: 'Spades never forgets.' } };
 const CELLAR = [[{ h: 'After closing' }, 'The lobby empties. Under the tip jar lies a playing card. It is a joker. On the back, in neat handwriting: "CHURNED. CLOSE. NOT YET. THE CELLAR. COME ALONE. MIND THE CAT."', 'The stairs behind the potted palm go down much further than they should.']];
 const ENDING = [
   [{ h: 'Behind the door' }, 'No gold. No secret plans. A small table laid for one, a candle still burning, and five of your tubs, scraped perfectly clean. Every seal has been broken very neatly.', 'Against the last tub leans another joker. "RIGHT IDEA. WRONG DRINK. KEEP GOING."'],
@@ -126,6 +126,7 @@ function mkDay(d) {
 }
 function begin(d) {
   if (d === 0 && SAVE && !SAVE.tut) { mkDay(0); return show([[{ h: 'Night 1' }, ...STORY[0], 'First, a quick practice round. There is no timer.']], () => startTut(() => { mkDay(0); show([[...TIPS[0][2], 'Goal tonight: $' + G.goal + ' by 04:00 ($' + G.expert + ' for two stars).']], () => { SCENE = 'day'; }); })); }
+  if (d === 1 && SAVE && !SAVE.tut2 && SAVE.day <= 1) { mkDay(1); return show([[{ h: 'Night 2' }, ...STORY[1]], [...TIPS[1][0], 'Try it once now, with no timer.']], () => startTut(() => { mkDay(1); show([[...TIPS[1][1], 'Goal tonight: $' + G.goal + ' by 04:00 ($' + G.expert + ' for two stars).']], () => { SCENE = 'day'; }); }, 1)); }
   mkDay(d); const pages = [[{ h: 'Night ' + (d + 1) }, ...STORY[d]], ...TIPS[d].map(p => [...p])];
   pages[pages.length - 1].push('Goal tonight: $' + G.goal + ' by 04:00 ($' + G.expert + ' for two stars).');
   show(pages, () => { SCENE = 'day'; });
@@ -274,20 +275,32 @@ const TUT = [
   { say: 'Green means ready. Tap the Chiller to take it out. On a real night, leaving it too long freezes it hard.', ex: () => ({ k: 'chill', i: 0 }), done: () => G.P.hands && G.P.hands.t === 'tray' },
   { say: 'Tap the Coffee pan to refill it.', ex: () => ({ k: 'pan', i: 1 }), done: () => G.pan[1] === G.max },
   { say: 'That is everything. You can tap several things in a row and your server does them in order. Tap anywhere to begin.' }];
-function startTut(after) { mkDay(0); G.phase = 'tut'; G.drain = 0; G.pan = [6, 2]; G.tut = { i: 0, after }; SCENE = 'day'; spawn(); Object.assign(G.cust[0], { order: [0, 1], sl: 0, x: 120 }); }
+const tutS = () => G.cust.find(c => c.spot >= 0 && c.st === 'sample');
+const TUT2 = [
+  { say: 'This customer wants a taste before ordering. The bubble shows which flavour: the 3, Gianduja.', done: () => !!tutS() },
+  { say: 'Your hands are empty, so tap the 3 to take a tasting spoon.', ex: () => ({ k: 'pan', i: 2 }), done: () => G.P.hands && G.P.hands.t === 'spoon' },
+  { say: 'Tap the customer to give them the taste.', ex: () => { const c = tutS(); return c && { k: 'spot', i: c.spot }; }, done: () => !!tutC() },
+  { say: 'A taste gives back a heart. Now they order as usual. Tap Tubs.', ex: () => ({ k: 'cups' }), done: () => G.P.hands && G.P.hands.t === 'cup' },
+  { say: 'They want the 3. Tap it to scoop.', ex: () => ({ k: 'pan', i: 2 }), done: () => G.P.hands && G.P.hands.s.length === 1 },
+  { say: 'Tap the customer to hand it over.', ex: () => { const c = tutC(); return c && { k: 'spot', i: c.spot }; }, done: () => G.served > 0 },
+  { say: 'That is a taste. Some customers ask for more than one, each of a different flavour. Tap anywhere to continue.' }];
+function startTut(after, two) {
+  mkDay(two ? 1 : 0); G.phase = 'tut'; G.drain = 0; G.pan = two ? [6, 6, 6] : [6, 2]; G.tut = { i: 0, after, s: two ? TUT2 : TUT, flag: two ? 'tut2' : 'tut' }; SCENE = 'day'; spawn();
+  Object.assign(G.cust[0], two ? { order: [2], sl: 1, sf: 2, x: 120, seal: false, secret: false } : { order: [0, 1], sl: 0, x: 120 });
+}
 const tutBusy = () => G.q.length > 0 || !!G.P.act;
-function tutUpdate() { const s = TUT[G.tut.i], c = G.chill[0]; if (c && c.t > READY + 2) c.t = READY + 2; if (s.done && s.done()) G.tut.i++; }
-function tutEnd() { if (SAVE) { SAVE.tut = true; store(); } const a = G.tut.after; G.tut = null; a(); }
+function tutUpdate() { const s = G.tut.s[G.tut.i], c = G.chill[0]; if (c && c.t > READY + 2) c.t = READY + 2; if (s.done && s.done()) G.tut.i++; }
+function tutEnd() { if (SAVE) { SAVE[G.tut.flag] = true; store(); } const a = G.tut.after; G.tut = null; a(); }
 function tutRect(a) { return a.k === 'pick' ? pickAt(a.f) : a.k === 'spot' ? { x: L.spots[a.i].cx - 27, y: 110, w: 54, h: 126 } : place(a); }
 function tutTap(x, y) {
   if (y < 28 && x > 428) return tutEnd();
-  const s = TUT[G.tut.i]; if (!s.done) return tutEnd(); if (!s.ex || tutBusy()) return; const e = s.ex(); if (!e) return;
+  const s = G.tut.s[G.tut.i]; if (!s.done) return tutEnd(); if (!s.ex || tutBusy()) return; const e = s.ex(); if (!e) return;
   if (e.k === 'pick') { if (inR(x, y, pickAt(e.f), 3)) { G.picker = false; G.q.push({ k: 'freezer', f: e.f }); } return; }
   const t = targetAt(x, y); if (!t || t.k !== e.k || (t.i ?? -1) !== (e.i ?? -1)) return;
   if (t.k === 'freezer' && G.fz.st === 'idle') G.picker = true; else G.q.push(t);
 }
 function drawTut() {
-  const s = TUT[G.tut.i], e = s.ex && !tutBusy() && s.ex();
+  const s = G.tut.s[G.tut.i], e = s.ex && !tutBusy() && s.ex();
   if (e) { const r = tutRect(e), p = Math.round(Math.abs(Math.sin(NOW * 5)) * 3), x0 = r.x - 3 - p, y0 = r.y - 3 - p, x1 = r.x + r.w + 3 + p, y1 = r.y + r.h + 3 + p, c = C.warn;
     for (const [a, b, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { R(dx > 0 ? a : a - 9, dy > 0 ? b : b - 3, 9, 3, c); R(dx > 0 ? a : a - 3, dy > 0 ? b : b - 9, 3, 9, c); }
     const ax = Math.round(r.x + r.w / 2), ay = y0 - 4; for (let i = 0; i < 6; i++) R(ax - i, ay - i - 1, i * 2 + 1, 1, c); R(ax - 2, ay - 14, 5, 8, c); }
@@ -356,7 +369,7 @@ function drawBack() {
   for (let x = -96; x < W + 96; x += 24) for (let y = 34; y < 94; y += 16) suit(0, x + ((y - 34) / 16 % 2 ? 12 : 0), y, 1, C.wall2);
   R(-OX, 90, VW, 3, C.brassD); R(-OX, 90, VW, 1, C.brass); R(-OX, 93, VW, 45, C.wood); for (let x = -96; x < W + 96; x += 32) { R(x + 4, 98, 24, 30, '#262221'); R(x + 4, 98, 24, 1, '#3a3432'); }
   R(-OX, 128, VW, 10, '#121010');
-  box(150, 29, 122, 34, C.ink, C.cream); suit(0, 163, 46, 2, C.red); const fl = Math.sin(NOW * 13) > .97 ? .55 : 1; alpha(fl); T('IN SPADES', 219, 41, 15, C.cream, 'center'); alpha(1); T(G.tut ? 'Gelato · practice' : 'Gelato · night ' + (G.d + 1), 219, 54, 8, '#c9343c', 'center');
+  box(150, 29, 122, 34, C.ink, C.cream); suit(0, 163, 46, 2, C.red); const fl = NOW % 11 < .1 || (NOW % 11 > .22 && NOW % 11 < .3) ? .55 : 1; alpha(fl); T('IN SPADES', 219, 41, 15, C.cream, 'center'); alpha(1); T(G.tut ? 'Gelato · practice' : 'Gelato · night ' + (G.d + 1), 219, 54, 8, '#c9343c', 'center');
   drawClock();
   const c = L.cups; R(c.x, c.y + 20, c.w, 2, C.brass); R(c.x, c.y + 44, c.w, 2, C.brass); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) tub(c.x + 8 + i * 11, c.y + 20 + j * 24, [], 1);
   T('Tubs', c.x + c.w / 2, c.y - 4, 8, C.cream, 'center');
@@ -365,7 +378,7 @@ function drawBack() {
   if (F.st === 'churn') bar(m.x + 5, m.y + 51, m.w - 10, F.t / G.churn, C.warn); else if (F.st === 'idle') T('tap', m.x + 27, m.y + 27, 9, '#6f7984', 'center');
   if (F.st === 'done') { const b = Math.round(Math.sin(NOW * 8) * 2); box(m.x + m.w - 12, m.y - 4 + b, 14, 14, C.warn, C.ink); T('!', m.x + m.w - 5, m.y + 3 + b, 11, C.ink, 'center'); }
   L.chill.forEach((r, i) => {
-    if (i >= G.nChill) { box(r.x, r.y, r.w, r.h, '#1f1f23', '#3a3a40'); T('Chiller 2', r.x + 29, r.y + 24, 8, '#8a8a92', 'center'); T('in the shop', r.x + 29, r.y + 35, 8, '#8a8a92', 'center'); return; }
+    if (i >= G.nChill) { box(r.x, r.y, r.w, r.h, '#1f1f23', '#3a3a40'); T('Room for', r.x + 29, r.y + 24, 8, '#6a6a72', 'center'); T('one more', r.x + 29, r.y + 35, 8, '#6a6a72', 'center'); return; }
     const s = G.chill[i], q = s && quality(s.t); if (q === 'ready' && Math.sin(NOW * 10) > 0) box(r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.good); chillArt(r.x, r.y, s, s && s.f, q);
     if (!s) T('empty', r.x + 29, r.y + 23, 8, '#7fa6bd', 'center'); else if (q === 'soft') bar(r.x + 5, r.y + 46, 44, s.t / READY, C.warn); else if (q === 'ready') bar(r.x + 5, r.y + 46, 44, 1 - (s.t - READY) / (G.hard - READY), C.good); else T('Too hard', r.x + 27, r.y + 49, 9, '#2c6fa0', 'center');
     T(G.nChill > 1 ? 'Chiller ' + (i + 1) : 'Chiller', r.x + 29, r.y + r.h + 6, 8, C.cream, 'center');
@@ -382,7 +395,8 @@ function panLabel(f, x, y, w) { const n = FL[f].n.toUpperCase(), ws = n.split(' 
 function drawFront() {
   R(-OX, 180, VW, 90, C.carpet); for (let x = -104; x < W + 104; x += 26) for (let y = 192; y < 270; y += 20) suit((x + 104) / 26 + (y - 192) / 20, x + ((y - 192) / 20 % 2 ? 13 : 0), y, 1, C.carpet2);
   R(-OX, 180, VW, 5, 'rgba(0,0,0,.3)');
-  R(-OX, 138, 116 + OX, 42, '#1d1a19'); R(-OX, 138, 116 + OX, 3, C.brass); for (let i = 0; i < 4; i++) slot(-50 + i * 30, 218, i * 2.3); palm(92, 222);
+  R(-OX, 138, 116 + OX, 42, '#1d1a19'); R(-OX, 138, 116 + OX, 3, C.brass); box(81, 143, 24, 37, '#0b0909', C.brassD); for (let i = 0; i < 4; i++) R(84 + i * 4, 172 - i * 4 + 4, 18 - i * 4, 1, '#3a3432'); R(84, 147, 18, 1, '#2a2423');
+  for (let i = 0; i < 3; i++) slot(-14 + i * 28, 218, i * 2.3); palm(92, 222); if (OX >= 30) { palm(-OX + 13, 224); palm(W + OX - 14, 224); }
   R(112, 138, W - 112 + OX, 42, C.ink); R(112, 138, W - 112 + OX, 3, '#3a3a40'); chipBand(112, 141, W - 112 + OX); R(112, 178, W - 112 + OX, 2, C.brassD);
   R(115, 143, 220, 35, '#cfe6ee'); R(115, 143, 220, 2, '#fff');
   L.pan.forEach((d, i) => {
@@ -497,7 +511,7 @@ function drawShop() {
 }
 function drawResults() {
   const l = [{ h: 'Night ' + (G.d + 1) + (G.pass ? ' complete' : ' failed') }, 'Earned $' + G.coins + ' (goal $' + G.goal + ', two stars $' + G.expert + '). ' + (G.coins >= G.expert ? 'Two stars!' : G.pass ? 'One star.' : 'Goal missed.'), 'Served ' + G.served + '. Left angry ' + G.angry + '.' + (G.walked ? ' Turned away by a full queue ' + G.walked + '.' : '')];
-  l.push(G.lost ? 'Note under the tip jar: "CONTACT COMPROMISED. ALSO HUNGRY."' : G.D.guests.length ? 'Note under the tip jar: "MESSAGE RECEIVED. SECOND HELPING ADVISED."' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
+  l.push(G.lost ? 'Overheard at the door: "The Spade is having an off night. Or pretending to."' : G.D.guests.length > 1 ? 'The Colonel and the Lady left by different doors at exactly the same moment.' : G.D.guests[0] === 'colonel' ? 'Colonel Blackwood left his card on the counter. It is blank on both sides.' : G.D.guests[0] === 'dame' ? 'Lady Blackwood left without a word. Her spoon had been polished.' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
   if (G.pass) l.push('$' + G.coins + ' added to the bank. Bank: $' + SAVE.bank + '.'); else l.push('The hotel would like a word about the rent. Nothing is banked.', { lab: 'Difficulty for the retry' }, { mode: 1 });
   panel(l, G.pass ? 'Continue' : 'Retry night', 'Main menu');
 }
