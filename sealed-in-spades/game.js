@@ -2,7 +2,7 @@
 /* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapter 1 (Spades) only. Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v4', KEY = 'sealed_in_spades_v1';
+const VER = 'v5', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -90,7 +90,7 @@ const STORY = [
   ['Vanilla arrives. So does a new habit: some guests now slide their order across the counter face down, then study the ceiling.',
     '"The palm has ears," one of them whispers. You check. It is a palm.'],
   ['A stranger stopped by after closing and asked for something "churned, not stirred". You had no idea what that meant, so you made an Old Fashioned cocktail-flavoured gelato. It goes on sale tonight.',
-    'Colonel King and Lady Queen will both visit. They work for the same people and do not trust each other at all.',
+    'Colonel Blackwood and Lady Blackwood will both visit. They work for the same people and do not trust each other at all.',
     'Nobody in the casino has placed a bet since you opened. They are all too busy watching your counter.']];
 const TIPS = [
   [[{ h: 'How to serve' }, 'Tap things in order and your server walks to each. Red numbers show the queue. Tap the server to cancel them all.', 'Each flavour is a card: A, 2, 3 and so on. Tap Tubs, then the flavours on the customer\'s order, then the customer. A wrong tub goes in the Trash.', { demo: 'serve' }],
@@ -100,11 +100,11 @@ const TIPS = [
     [{ h: 'New tonight: the gramophone' }, 'Queue getting restless? Tap the Gramophone. For ten seconds the music refills everyone\'s hearts.', 'Then it needs a rest before it will play again.', { demo: 'music' }]],
   [[{ h: 'New tonight: seals' }, 'Pistachio, the 4, joins the display. Its pan starts low.', 'A black tub on an order means a sealed takeaway. Scoop the flavours first, then tap Seals, then the customer. A seal pays $1 extra. A seal nobody asked for is a wrong order.', { demo: 'seal' }]],
   [[{ h: 'New tonight: secret orders' }, 'Vanilla, the 5, joins the display. Its pan starts low.', 'Customers in dark glasses order face down. With empty hands, tap them to turn the card over. It turns back after a few seconds, so remember it. Tap again for another look.', { demo: 'secret' }]],
-  [[{ h: 'New tonight: Old Fashioned' }, 'Your first cocktail flavour joins the display, marked with a small glass. Its pan starts low, and there are six pans now.', 'Colonel King and Lady Queen each want tastes, then three scoops. Start your batches early.']]];
+  [[{ h: 'New tonight: Old Fashioned' }, 'Your first cocktail flavour joins the display, marked with a small glass. Its pan starts low, and there are six pans now.', 'Colonel Blackwood and Lady Blackwood each want tastes, then three scoops. Start your batches early.']]];
 const CHAT = ['Everyone here is a professional gambler. Nobody seems to be gambling.', 'I am here for the conference. Do not ask which one.', 'Is it true you are the Spade? Forget I asked.', 'Six hours at the roulette table. Nobody has spun it.', 'The quiet people drinking tea in the corner are not with us. Remember that.', 'Somebody left a joker in my shoe.', 'My wife thinks I am at home. She is at table nine, watching me.', 'Rank means nothing here. I respect that.'];
 const GUEST = {
-  colonel: { n: 'Colonel King', hi: ['', 'The moon is full. As am I, nearly.', '', '', 'Do not look at Lady Queen.'], ok: 'Outstanding. Burn the recipe.', bad: 'Spades will hear of this.' },
-  dame: { n: 'Lady Queen', hi: ['', '', '', 'I was never here. Three scoops.', 'Do not look at the Colonel.'], ok: 'Divine. Trust no one.', bad: 'Spades never forgets.' } };
+  colonel: { n: 'Colonel Blackwood', hi: ['', 'The moon is full. As am I, nearly.', '', '', 'Do not look at Lady Blackwood.'], ok: 'Outstanding. Burn the recipe.', bad: 'Spades will hear of this.' },
+  dame: { n: 'Lady Blackwood', hi: ['', '', '', 'I was never here. Three scoops.', 'Do not look at the Colonel.'], ok: 'Divine. Trust no one.', bad: 'Spades never forgets.' } };
 const CELLAR = [[{ h: 'After closing' }, 'The lobby empties. Under the tip jar lies a playing card. It is a joker. On the back, in neat handwriting: "CHURNED. CLOSE. NOT YET. THE CELLAR. COME ALONE. MIND THE CAT."', 'The stairs behind the potted palm go down much further than they should.']];
 const ENDING = [
   [{ h: 'Behind the door' }, 'No gold. No secret plans. A small table laid for one, a candle still burning, and five of your tubs, scraped perfectly clean. Every seal has been broken very neatly.', 'Against the last tub leans another joker. "RIGHT IDEA. WRONG DRINK. KEEP GOING."'],
@@ -511,7 +511,7 @@ function drawShop() {
 }
 function drawResults() {
   const l = [{ h: 'Night ' + (G.d + 1) + (G.pass ? ' complete' : ' failed') }, 'Earned $' + G.coins + ' (goal $' + G.goal + ', two stars $' + G.expert + '). ' + (G.coins >= G.expert ? 'Two stars!' : G.pass ? 'One star.' : 'Goal missed.'), 'Served ' + G.served + '. Left angry ' + G.angry + '.' + (G.walked ? ' Turned away by a full queue ' + G.walked + '.' : '')];
-  l.push(G.lost ? 'Overheard at the door: "The Spade is having an off night. Or pretending to."' : G.D.guests.length > 1 ? 'The Colonel and the Lady left by different doors at exactly the same moment.' : G.D.guests[0] === 'colonel' ? 'Colonel King left his card on the counter. It is blank on both sides.' : G.D.guests[0] === 'dame' ? 'Lady Queen left without a word. Her spoon had been polished.' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
+  l.push(G.lost ? 'Overheard at the door: "The Spade is having an off night. Or pretending to."' : G.D.guests.length > 1 ? 'The Colonel and the Lady left by different doors at exactly the same moment.' : G.D.guests[0] === 'colonel' ? 'Colonel Blackwood left his card on the counter. It is blank on both sides.' : G.D.guests[0] === 'dame' ? 'Lady Blackwood left without a word. Her spoon had been polished.' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
   if (G.pass) l.push('$' + G.coins + ' added to the bank. Bank: $' + SAVE.bank + '.'); else l.push('The hotel would like a word about the rent. Nothing is banked.', { lab: 'Difficulty for the retry' }, { mode: 1 });
   panel(l, G.pass ? 'Continue' : 'Retry night', 'Main menu');
 }
