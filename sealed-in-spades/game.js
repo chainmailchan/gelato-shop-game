@@ -1,0 +1,639 @@
+{
+/* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
+   Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
+   Chapter 1 (Spades) only. Flavour names and suits live in FL so they are easy to swap. */
+const VER = 'v2', KEY = 'sealed_in_spades_v1';
+const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const low = document.createElement('canvas'), g = low.getContext('2d');
+let S = 1, VW = W, OX = 0, A = 1, texts = [], NOW = 0;
+function resize() {
+  const d = window.devicePixelRatio || 1, aw = innerWidth * d, ah = innerHeight * d;
+  S = Math.min(aw / W, ah / H); VW = Math.floor(Math.min(aw / S, W * 1.35)); OX = Math.floor((VW - W) / 2);
+  cv.width = Math.round(VW * S); cv.height = Math.round(H * S);
+  cv.style.width = cv.width / d + 'px'; cv.style.height = cv.height / d + 'px';
+  low.width = VW; low.height = H;
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- pixel drawing ---------- */
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+function box(x, y, w, h, fill, line) { // rectangle with clipped corners
+  x = Math.round(x); y = Math.round(y);
+  if (line) { R(x + 1, y, w - 2, h, line); R(x, y + 1, w, h - 2, line); if (fill) { R(x + 2, y + 1, w - 4, h - 2, fill); R(x + 1, y + 2, w - 2, h - 4, fill); } }
+  else { R(x + 1, y, w - 2, h, fill); R(x, y + 1, w, h - 2, fill); }
+}
+function disc(cx, cy, r, c) { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r + r * .8 - y * y)); if (w >= 0) R(cx - w, cy + y, w * 2 + 1, 1, c); } }
+function line(x0, y0, x1, y1, c, t = 1) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) R(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t, t, c); }
+function map(rows, x, y, k, pal) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) R(x + i * k, y + j * k, k, k, c); } }); }
+function alpha(a) { A = a; g.globalAlpha = a; }
+function T(s, x, y, sz, c, al) { texts.push([String(s), x, y, sz, c, al || 'left', A]); }
+function flush() {
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(low, 0, 0, VW, H, 0, 0, VW * S, H * S);
+  ctx.setTransform(S, 0, 0, S, OX * S, 0); ctx.textBaseline = 'middle';
+  for (const [s, x, y, sz, c, al, a] of texts) { ctx.globalAlpha = a; ctx.font = sz * FS + 'px ' + FONT; ctx.fillStyle = c; ctx.textAlign = al; ctx.fillText(s, x, y); }
+  ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); texts = [];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, VW, H); g.setTransform(1, 0, 0, 1, OX, 0);
+}
+function measure(s, sz) { ctx.font = sz * FS + 'px ' + FONT; return ctx.measureText(s).width; }
+function wrap(s, max, sz) { const out = []; let l = ''; for (const w of s.split(' ')) { const t = l ? l + ' ' + w : w; if (l && measure(t, sz) > max) { out.push(l); l = w; } else l = t; } out.push(l); return out; }
+const rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
+
+/* ---------- brand palette, suits, flavours ---------- */
+const C = { ink: '#0c0c0d', night: '#0c0c0d', red: '#c9343c', cream: '#f2ede3', brass: '#b9985b', brassD: '#7d6332', wall: '#17171a', wall2: '#232327', wood: '#1d1a19', carpet: '#5a1a22', carpet2: '#6a222b', good: '#6bd46b', warn: '#ffd34d', dim: '#6b655c' };
+const SUIT = [
+  ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', 'XX.X.XX', '...X...', '..XXX..'],
+  ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+  ['..XXX..', '..XXX..', 'XX.X.XX', 'XXXXXXX', 'XX.X.XX', '...X...', '..XXX..'],
+  ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']];
+const suit = (i, cx, cy, k, c) => map(SUIT[((Math.floor(i) % 4) + 4) % 4], Math.round(cx - 3.5 * k), Math.round(cy - 3.5 * k), k, { X: c });
+const suitCol = i => i % 2 ? C.red : C.ink;
+// r is the card rank (release order, never quality). The cocktail has no rank yet, so it shows a small glass.
+const FL = [
+  { n: 'Dark Chocolate', r: 'A', c: '#3a2219', d: '#1f110c', t: '#fff' },
+  { n: 'Coffee', r: '2', c: '#8a5530', d: '#5f381d', t: '#fff' },
+  { n: 'Gianduja', r: '3', c: '#cf9a62', d: '#9c6c3c', t: '#0c0c0d' },
+  { n: 'Pistachio', r: '4', c: '#93bf52', d: '#64902f', t: '#0c0c0d' },
+  { n: 'Vanilla', r: '5', c: '#f6e7b4', d: '#cdb878', t: '#0c0c0d' },
+  { n: 'Old Fashioned', r: '', c: '#e8802a', d: '#b0561a', t: '#fff' }];
+
+/* ---------- balance ---------- */
+const READY = 6, LAST = 4, SPD = 140, CSPD = 52, QMAX = 10;
+const MODES = {
+  relaxed: { n: 'Relaxed', drain: .55, gap: [9, 13], rush: [6.5, 9], tk: 1, peek: 6, start: 5, low: 2, goal: [40, 45, 50, 55, 60], ex: 40 },
+  normal: { n: 'Normal', drain: .8, gap: [6.5, 10], rush: [4.5, 7], tk: .7, peek: 4, start: 4, low: 0, goal: [55, 60, 65, 70, 80], ex: 35 } };
+let MODE = 'relaxed';
+const DAYS = [
+  { nf: 2, taste: 0, guests: [], gap: 1.15 },
+  { nf: 3, taste: .3, guests: ['colonel'], gap: 1.05, music: 1 },
+  { nf: 4, taste: .3, guests: [], gap: 1, music: 1, seal: .4 },
+  { nf: 5, taste: .25, guests: ['dame'], gap: 1, music: 1, seal: .35, secret: .3 },
+  { nf: 6, taste: .25, guests: ['colonel', 'dame'], gap: .92, music: 1, seal: .35, secret: .3 }];
+const UPS = [
+  { k: 'chill2', n: 'Second chiller', lv: [[80, 'Chill two trays at once']] },
+  { k: 'shoes', n: 'Polished shoes', lv: [[70, 'Walk 15% faster'], [180, 'Walk 30% faster']] },
+  { k: 'pan', n: 'Deeper pans', lv: [[80, 'Pans hold 11 scoops, not 8'], [200, 'Pans hold 14 scoops']] },
+  { k: 'window', n: 'Smart chiller', lv: [[70, 'Trays stay ready longer'], [170, 'Ready for much longer']] },
+  { k: 'rope', n: 'Velvet rope', lv: [[110, 'Everyone is more patient'], [260, 'Much more patient']] },
+  { k: 'turbo', n: 'Turbo freezer', lv: [[130, 'Batches churn faster']] },
+  { k: 'jar', n: 'Bigger tip jar', from: 2, lv: [[90, 'Every customer tips $1 more']] },
+  { k: 'memo', n: 'Good memory', from: 3, lv: [[90, 'Secret orders stay up twice as long']] }];
+
+/* ---------- story ---------- */
+const STORY = [
+  ['The cheapest pitch in the Grand Royale is a strip of lobby between the casino doors and a potted palm. You hang up your sign, IN SPADES, and set out your first two flavours.',
+    'A man in a dinner jacket reads the sign, looks at the gelato spade in your hand, and nods very slowly. "So it is true," he says. "The Spade is here."'],
+  ['There was a note under the tip jar this morning: "PACKAGE RECEIVED. SMOOTH. NO ICE CRYSTALS. EXCELLENT WORK." You did not know it was work.',
+    'Gianduja joins the display tonight. A gentleman with a monocle has booked a place in your queue. You do not take bookings.'],
+  ['Pistachio tonight, and takeaway. You bought a roll of seals, so nobody can say a tub was opened on the way home. Each one reads: UNBROKEN = UNOPENED.',
+    'Three guests have photographed the seal. One saluted it.'],
+  ['Vanilla arrives. So does a new habit: some guests now slide their order across the counter face down, then study the ceiling.',
+    '"The palm has ears," one of them whispers. You check. It is a palm.'],
+  ['A stranger stopped by after closing and asked for something "churned, not stirred". You had no idea what that meant, so you made an Old Fashioned gelato. It goes on sale tonight.',
+    'Colonel Pique and Dame Pique will both visit. They work for the same people and do not trust each other at all.',
+    'Nobody in the casino has placed a bet since you opened. They are all too busy watching your counter.']];
+const TIPS = [
+  [[{ h: 'How to serve' }, 'Tap things in order and your server walks to each. Red numbers show the queue. Tap the server to cancel them all.', 'Each flavour is a card: A, 2, 3 and so on. Tap Tubs, then the flavours on the customer\'s order, then the customer. A wrong tub goes in the Trash.', { demo: 'serve' }],
+    [{ h: 'How to make gelato' }, 'Tap the Batch freezer and pick a flavour. When it shows !, tap it again to take the tray, then tap the Chiller.', 'Take the tray out while the bar is green and tap the matching pan to refill it. Too early is too soft. Too late and it freezes hard and must go in the Trash.', { demo: 'make' }],
+    [{ h: 'Before you open' }, 'Doors open at 20:00. The pans will not last the night, so use the quiet time to get a batch going.', 'Hearts are patience. Happier customers tip more. Tap the floor behind the counter to walk there and wait.']],
+  [[{ h: 'New tonight: tastes' }, 'Gianduja, the 3, joins the display. Its pan starts low.', 'Some customers want a taste first. With empty hands tap that flavour, then the customer. A taste gives back a heart, and then they order.', { demo: 'taste' }],
+    [{ h: 'New tonight: the gramophone' }, 'Queue getting restless? Tap the Gramophone. For ten seconds the music refills everyone\'s hearts.', 'Then it needs a rest before it will play again.', { demo: 'music' }]],
+  [[{ h: 'New tonight: seals' }, 'Pistachio, the 4, joins the display. Its pan starts low.', 'A black tub on an order means a sealed takeaway. Scoop the flavours first, then tap Seals, then the customer. A seal pays $1 extra. A seal nobody asked for is a wrong order.', { demo: 'seal' }]],
+  [[{ h: 'New tonight: secret orders' }, 'Vanilla, the 5, joins the display. Its pan starts low.', 'Customers in dark glasses order face down. With empty hands, tap them to turn the card over. It turns back after a few seconds, so remember it. Tap again for another look.', { demo: 'secret' }]],
+  [[{ h: 'New tonight: Old Fashioned' }, 'Your first cocktail flavour joins the display, marked with a small glass. Its pan starts low, and there are six pans now.', 'Colonel Pique and Dame Pique each want tastes, then three scoops. Start your batches early.']]];
+const CHAT = ['Everyone here is a professional gambler. Nobody seems to be gambling.', 'I am a dentist. Please do not ask me about teeth.', 'Is it true you are the Spade? Forget I asked.', 'Six hours at the roulette table. Nobody has spun it.', 'The quiet people drinking tea in the corner are not with us. Remember that.', 'Somebody left a joker in my shoe.', 'My wife thinks I am at home. She is at table nine, watching me.', 'Rank means nothing here. I respect that.'];
+const GUEST = {
+  colonel: { n: 'Colonel Pique', hi: ['', 'The moon is full. As am I, nearly.', '', '', 'Do not look at Dame Pique.'], ok: 'Outstanding. Burn the recipe.', bad: 'Spades will hear of this.' },
+  dame: { n: 'Dame Pique', hi: ['', '', '', 'I was never here. Three scoops.', 'Do not look at the Colonel.'], ok: 'Divine. Trust no one.', bad: 'Spades never forgets.' } };
+const CELLAR = [[{ h: 'After closing' }, 'The lobby empties. Under the tip jar lies a playing card. It is a joker. On the back, in neat handwriting: "CHURNED. CLOSE. NOT YET. THE CELLAR. COME ALONE. MIND THE CAT."', 'The stairs behind the potted palm go down much further than they should.']];
+const ENDING = [
+  [{ h: 'Behind the door' }, 'No gold. No secret plans. A small table laid for one, a candle still burning, and five of your tubs, scraped perfectly clean. Every seal has been broken very neatly.', 'Against the last tub leans another joker. "RIGHT IDEA. WRONG DRINK. KEEP GOING."'],
+  [{ h: 'End of chapter 1' }, 'Upstairs, the Spades are filing a report about you. It says you are the calmest professional they have ever met.', 'In the corner of the lobby, some very quiet people are drinking tea and watching your counter. Clubs, apparently.', 'Thank you for playing chapter 1.']];
+
+/* ---------- save and night setup ---------- */
+let G, SAVE = null, SCENE = 'menu', PAGES = [], PG = 0, AFTER = null, DEMO0 = 0, confirmNew = false;
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v.day === 'number' && v.up) return v; } catch (e) { } return null; }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { } }
+function fresh() { SAVE = { day: 0, cur: 0, bank: 0, up: {}, stars: [], mode: MODE, cellar: false, done: false }; store(); }
+const L = { cups: { x: 22, y: 36, w: 38, h: 46, px: 41 }, trash: { x: 68, y: 54, w: 24, h: 28, px: 80 }, freezer: { x: 286, y: 26, w: 54, h: 58, px: 313 }, chill: [{ x: 348, y: 26, w: 58, h: 58, px: 377 }, { x: 412, y: 26, w: 58, h: 58, px: 441 }], pan: [], seal: { x: 40, y: 110, w: 30, h: 30, px: 55 }, music: { x: 78, y: 104, w: 32, h: 36, px: 94 }, spots: [{ cx: 364, cy: 230, px: 364 }, { cx: 436, cy: 230, px: 436 }] };
+const PY = 116, LINEY = 260;
+function mkDay(d) {
+  const M = MODES[MODE], D = DAYS[d], u = (SAVE && SAVE.up) || {}, lv = k => u[k] | 0, w = Math.min(54, Math.floor(216 / D.nf)), x0 = 117 + Math.floor((216 - w * D.nf) / 2);
+  L.pan = Array.from({ length: D.nf }, (_, i) => ({ x: x0 + i * w, y: 145, w: w - 2, h: 32, px: x0 + i * w + w / 2 - 1 }));
+  G = { M, D, d, nf: D.nf, clock: 480, phase: 'prep', closeT: 0, coins: 0, served: 0, angry: 0, walked: 0, goal: M.goal[d], expert: M.goal[d] + M.ex,
+    pan: Array.from({ length: D.nf }, (_, i) => d > 0 && i >= DAYS[d - 1].nf ? M.low : M.start + (d ? 0 : 1)), max: [8, 11, 14][lv('pan')], hard: [22, 34, 46][lv('window')], spd: SPD * [1, 1.15, 1.3][lv('shoes')], drain: M.drain * [1, .85, .7][lv('rope')], nChill: 1 + lv('chill2'), churn: [4, 2.5][lv('turbo')], jar: lv('jar'), peek: M.peek * (1 + lv('memo')),
+    fz: { st: 'idle', f: -1, t: 0 }, chill: [null, null], P: { x: 200, y: PY, dir: 1, hands: null, act: null, t: 0 }, q: [], cust: [], line: [], spawnT: 1, fx: [], picker: false, guestN: 0, lost: 0, starT: 0, starN: 0, music: { on: 0, cd: 0 }, newN: 0, paused: false, banner: null, t: 0, pass: false };
+}
+function begin(d) {
+  if (d === 0 && SAVE && !SAVE.tut) { mkDay(0); return show([[{ h: 'Night 1' }, ...STORY[0], 'First, a quick practice round. There is no timer.']], () => startTut(() => { mkDay(0); show([[...TIPS[0][2], 'Goal tonight: $' + G.goal + ' by 04:00 ($' + G.expert + ' for two stars).']], () => { SCENE = 'day'; }); })); }
+  mkDay(d); const pages = [[{ h: 'Night ' + (d + 1) }, ...STORY[d]], ...TIPS[d].map(p => [...p])];
+  pages[pages.length - 1].push('Goal tonight: $' + G.goal + ' by 04:00 ($' + G.expert + ' for two stars).');
+  show(pages, () => { SCENE = 'day'; });
+}
+function show(pages, after) { PAGES = pages; PG = 0; DEMO0 = NOW; AFTER = after; SCENE = 'pages'; }
+function endDay() {
+  G.q = []; SCENE = 'results'; G.pass = G.coins >= G.goal; if (!G.pass) return;
+  SAVE.bank += G.coins; SAVE.stars[G.d] = Math.max(SAVE.stars[G.d] || 0, G.coins >= G.expert ? 2 : 1); SAVE.day = Math.max(SAVE.day, Math.min(LAST, G.d + 1));
+  if (G.d === LAST) SAVE.cellar = true; G.one = !!SAVE.one; SAVE.cur = G.one ? SAVE.day : Math.min(LAST, G.d + 1); SAVE.one = false; store();
+}
+const fx = (x, y, s, c, t) => G.fx.push({ x, y, s, c: c || '#fff', t: t || 1.1, m: t || 1.1 });
+const fail = s => fx(G.P.x, G.P.y - 50, s, '#ff8f9c');
+const clk = m => { m += 600; return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0'); };
+const quality = t => t < READY ? 'soft' : t < G.hard ? 'ready' : 'hard';
+
+/* ---------- customers ---------- */
+const SKIN = ['#f1c6a0', '#d99c6c', '#a86a42', '#7a4a30', '#f6d5b8'], HAIR = ['#2b1a18', '#6b3a22', '#c98a3a', '#8b8790', '#a3342e'], GOWN = ['#c23b6a', '#3a6fb0', '#7a4bb0', '#d08a2a', '#2f8f78'];
+function mkLook(kind) {
+  if (kind === 'colonel') return { skin: '#f1c6a0', hair: '#d9d4d0', fit: 'tux', col: '#39465e', mono: 1 };
+  if (kind === 'dame') return { skin: '#d99c6c', hair: '#2b1a18', fit: 'gown', col: '#26222e', hat: 1 };
+  const fit = Math.random() < .5 ? 'gown' : 'tux'; return { skin: SKIN[ri(5)], hair: HAIR[ri(5)], fit, col: fit === 'gown' ? GOWN[ri(5)] : ['#3a3644', '#e9e2d4', '#33415c', '#5a3a4a'][ri(4)] };
+}
+function spawn(kind) {
+  if (G.line.length >= 7) { if (!kind) G.walked++; return; }
+  const c = { x: -OX - 20, y: LINEY, dir: 1, st: 'line', spot: -1, p: 4, pm: 4, kind: kind || 'norm', look: mkLook(kind), taste: 0, say: null, sayT: 0, bob: Math.random() * 6, sl: 0, up: 0 }, r = Math.random(), D = G.D;
+  let n = r < .35 ? 1 : r < .8 ? 2 : 3; if (G.d === 0 && n > 2) n = 2;
+  if (kind) { n = G.d === 1 ? 2 : 3; c.sl = G.d === 1 ? 1 : 2; c.say = GUEST[kind].hi[G.d]; c.sayT = 3.5; }
+  else {
+    const first = G.newN < 2 && (G.d === 2 || G.d === 3); // the night's new idea always shows up early
+    if (D.secret && ((G.d === 3 && first) || Math.random() < D.secret)) { c.secret = true; c.look.shades = 1; if (first) n = Math.min(n, 2); }
+    else if (D.seal && ((G.d === 2 && first) || Math.random() < D.seal)) c.seal = true;
+    else if (Math.random() < D.taste * G.M.tk) c.sl = 1;
+    G.newN++;
+  }
+  c.order = Array.from({ length: n }, () => ri(G.nf)); c.sf = ri(G.nf);
+  G.cust.push(c); G.line.push(c);
+}
+function leave(c, angry) {
+  const i = G.line.indexOf(c); if (i >= 0) G.line.splice(i, 1); c.spot = -1; c.st = 'leave'; c.leg = 0;
+  if (angry) { G.angry++; c.say = GUEST[c.kind] ? GUEST[c.kind].bad : ['Forget it!', 'I shall try the buffet.', 'The mission is off.'][ri(3)]; c.sayT = 2; fx(c.x, c.y - 56, 'Left angry', '#ff8f9c', 1.4); if (GUEST[c.kind]) G.lost++; }
+}
+function step(o, x, y, s, dt) { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy); if (d <= s * dt) { o.x = x; o.y = y; return true; } o.x += dx / d * s * dt; o.y += dy / d * s * dt; if (Math.abs(dx) > .5) o.dir = Math.sign(dx); return false; }
+function updCust(c, dt) {
+  const m = G.drain; c.bob += dt; if (c.sayT > 0) c.sayT -= dt; if (c.up > 0) c.up -= dt; c.mv = false;
+  if (c.st === 'line') {
+    const i = G.line.indexOf(c), at = step(c, 296 - i * 27, LINEY, CSPD, dt); c.mv = !at; if (at) { c.dir = 1; c.p -= .04 * m * dt; }
+    if (i === 0 && at) { const s = [0, 1].find(k => !G.cust.some(o => o.spot === k)); if (s != null) { G.line.shift(); c.spot = s; c.st = 'toSpot'; } }
+  } else if (c.st === 'toSpot') { const s = L.spots[c.spot]; c.mv = true; if (step(c, s.cx, s.cy, CSPD, dt)) { c.st = c.sl > 0 ? 'sample' : 'order'; c.dir = -1; c.mv = false; } }
+  else if (c.st === 'sample') { if (c.taste > 0) { c.taste -= dt; if (c.taste <= 0) { if (c.sl <= 0) c.st = 'order'; else { let f; do f = ri(G.nf); while (f === c.sf); c.sf = f; } } } else c.p -= .15 * m * dt; }
+  else if (c.st === 'order') c.p -= .1 * m * dt;
+  else if (c.st === 'leave') { c.mv = true; if (c.leg === 0) { if (step(c, c.x, LINEY + 4, CSPD * 1.2, dt)) c.leg = 1; } else if (step(c, -OX - 30, LINEY + 4, CSPD * 1.3, dt)) c.gone = true; }
+  if (/line|sample|order/.test(c.st) && c.p <= 0) leave(c, true);
+}
+const same = (h, c) => !!h.seal === !!c.seal && [...h.s].sort().join() === [...c.order].sort().join();
+function earn(v) {
+  const c0 = G.coins; G.coins += v;
+  [[G.goal, 1, 'One star reached!'], [G.expert, 2, 'Two stars reached!']].forEach(([t, n, m]) => { if (c0 < t && G.coins >= t) { G.starT = 1.6; G.starN = n; fx(240, 46, m, C.warn, 2.2); } });
+}
+function pay(c) {
+  const tip = Math.max(0, Math.floor(c.p)) + G.jar, v = 3 * c.order.length + (c.seal ? 1 : 0) + tip; earn(v); G.served++; fx(c.x, c.y - 60, '+$' + v + (tip ? ' (tip ' + tip + ')' : ''), C.warn, 1.4);
+  if (GUEST[c.kind]) { c.say = GUEST[c.kind].ok; c.sayT = 2.8; } else if (Math.random() < .35) { c.say = CHAT[ri(CHAT.length)]; c.sayT = 3.4; }
+  c.took = c.order; c.tookSeal = c.seal; leave(c, false);
+}
+
+/* ---------- server ---------- */
+const place = a => a.k === 'walk' ? { px: a.x, x: a.x - 8, y: 106, w: 12, h: 8 } : a.k === 'pan' ? L.pan[a.i] : a.k === 'chill' ? L.chill[a.i] : a.k === 'spot' ? L.spots[a.i] : L[a.k];
+function perform(a) {
+  const P = G.P, h = P.hands;
+  if (a.k === 'cups') { if (!h) P.hands = { t: 'cup', s: [] }; else fail('Hands full'); }
+  else if (a.k === 'trash') { if (h) P.hands = null; else fail('Nothing to bin'); }
+  else if (a.k === 'seal') { if (!h || h.t !== 'cup' || !h.s.length) fail('Scoop first'); else if (h.seal) fail('Already sealed'); else { h.seal = true; fx(P.x, P.y - 50, 'Sealed', '#bff5a0', .8); } }
+  else if (a.k === 'pan') {
+    const n = G.pan[a.i];
+    if (h && h.t === 'tray') { if (h.f !== a.i) fail('Wrong pan'); else if (h.q !== 'ready') fail(h.q === 'soft' ? 'Too soft to serve' : 'Frozen too hard'); else { G.pan[a.i] = G.max; P.hands = null; fx(P.x, P.y - 50, 'Restocked', '#bff5a0'); } }
+    else if (h && h.t === 'spoon') fail('Hands full');
+    else if (h && h.seal) fail('Already sealed');
+    else if (n <= 0) fail('Pan is empty');
+    else if (!h) P.hands = { t: 'spoon', f: a.i };
+    else if (h.s.length >= 3) fail('Tub is full'); else { h.s.push(a.i); G.pan[a.i]--; }
+  }
+  else if (a.k === 'spot') {
+    const c = G.cust.find(c => c.spot === a.i && (c.st === 'sample' || c.st === 'order'));
+    if (!c) fail('Nobody here');
+    else if (c.st === 'sample') {
+      if (h && h.t === 'spoon' && c.taste <= 0) { if (h.f === c.sf) { c.sl--; c.p = Math.min(c.pm, c.p + 1); c.taste = .8; fx(c.x, c.y - 104, '+1 heart', '#ff9aa8', .9); } else { fail('Not that flavour'); c.p -= .4; } P.hands = null; }
+      else fail(c.taste > 0 ? 'Still tasting' : 'Wants a taste first');
+    }
+    else if (h && h.t === 'cup' && h.s.length) { if (same(h, c)) { P.hands = null; pay(c); } else { fail('Wrong order'); c.p -= .7; } }
+    else if (c.secret && !h) c.up = G.peek;
+    else fail(c.secret ? 'Empty your hands to peek' : 'Needs their tub');
+  }
+  else if (a.k === 'music') { if (G.music.on > 0) fail('Already playing'); else if (G.music.cd > 0) fail('It needs a rest'); else { G.music.on = 10; G.music.cd = 35; fx(P.x, P.y - 50, 'Music on', '#bff5a0'); } }
+  else if (a.k === 'freezer') {
+    const F = G.fz;
+    if (a.f != null) { if (F.st !== 'idle') fail('Freezer busy'); else { F.st = 'churn'; F.f = a.f; F.t = 0; } }
+    else if (F.st === 'done') { if (h) fail('Hands full'); else { P.hands = { t: 'tray', f: F.f, q: 'soft', age: 0 }; F.st = 'idle'; F.f = -1; } }
+    else fail(F.st === 'churn' ? 'Still churning' : 'Freezer is empty');
+  }
+  else if (a.k === 'chill') {
+    const s = G.chill[a.i];
+    if (h && h.t === 'tray' && !s) { G.chill[a.i] = { f: h.f, t: h.age }; P.hands = null; }
+    else if (!h && s) { P.hands = { t: 'tray', f: s.f, q: quality(s.t), age: s.t }; G.chill[a.i] = null; }
+    else fail(s ? 'Hands full' : h && h.t === 'tray' ? 'Slot taken' : 'Chiller is empty');
+  }
+}
+function updPlayer(dt) {
+  const P = G.P; P.t += dt;
+  if (!P.act) { if (!G.q.length) return; P.act = { a: G.q.shift(), st: 'walk' }; }
+  const B = P.act;
+  if (B.st === 'walk') { if (step(P, place(B.a).px, PY, G.spd, dt)) { B.st = 'work'; B.t = B.a.k === 'walk' ? 0 : .22; } }
+  else { B.t -= dt; if (B.t <= 0) { P.act = null; perform(B.a); } }
+}
+function update(dt) {
+  G.t += dt; if (G.banner && (G.banner.t -= dt) <= 0) G.banner = null;
+  if (G.phase === 'tut') tutUpdate(); else if (G.phase === 'prep') { G.clock += dt * 4; if (G.clock >= 600) { G.clock = 600; G.phase = 'open'; G.banner = { s: 'Doors open!', t: 1.6 }; } }
+  else if (G.phase === 'open') {
+    G.clock += dt * 3;
+    if (G.clock < 1050) {
+      G.spawnT -= dt; if (G.spawnT <= 0) { const rush = G.clock > 720 && G.clock < 840; spawn(); G.spawnT = rnd(...(rush ? G.M.rush : G.M.gap)) * G.D.gap; }
+      if (G.guestN < G.D.guests.length && G.clock >= 780 + G.guestN * 90 && G.line.length < 7) spawn(G.D.guests[G.guestN++]);
+    }
+    if (G.clock >= 1080) { G.clock = 1080; G.phase = 'closing'; G.banner = { s: 'Closing time. Serve the last guests.', t: 2 }; }
+  } else { G.closeT += dt; if (!G.cust.length || G.closeT > 45) { endDay(); return; } }
+  if (G.starT > 0) G.starT -= dt;
+  if (G.music.on > 0) { G.music.on -= dt; G.cust.forEach(c => { if (c.st !== 'leave') c.p = Math.min(c.pm, c.p + .25 * dt); }); } else if (G.music.cd > 0) G.music.cd -= dt;
+  if (G.fz.st === 'churn' && (G.fz.t += dt) >= G.churn) G.fz.st = 'done';
+  G.chill.forEach(s => { if (s) s.t += dt; });
+  updPlayer(dt); G.cust.forEach(c => updCust(c, dt)); G.cust = G.cust.filter(c => !c.gone);
+  G.fx.forEach(f => { f.t -= dt; f.y -= dt * 10; }); G.fx = G.fx.filter(f => f.t > 0);
+}
+
+/* ---------- practice round: one customer, one batch, no timer. Only the glowing thing can be tapped. ---------- */
+const tutC = () => G.cust.find(c => c.spot >= 0 && c.st === 'order');
+const TUT = [
+  { say: 'Here comes a customer. Their order will appear on a card.', done: () => !!tutC() },
+  { say: 'They want an A and a 2. First, tap Tubs to pick up a tub.', ex: () => ({ k: 'cups' }), done: () => G.P.hands && G.P.hands.t === 'cup' },
+  { say: 'Tap the A, Dark Chocolate, to scoop it.', ex: () => ({ k: 'pan', i: 0 }), done: () => G.P.hands && G.P.hands.s.length === 1 },
+  { say: 'Now tap the 2, Coffee.', ex: () => ({ k: 'pan', i: 1 }), done: () => G.P.hands && G.P.hands.s.length === 2 },
+  { say: 'Tap the customer to hand it over.', ex: () => { const c = tutC(); return c && { k: 'spot', i: c.spot }; }, done: () => G.served > 0 },
+  { say: 'Paid! Now the Coffee pan is nearly empty. Tap the Batch freezer to make more.', ex: () => ({ k: 'freezer' }), done: () => G.picker },
+  { say: 'Pick Coffee.', ex: () => ({ k: 'pick', f: 1 }), done: () => G.fz.st !== 'idle' },
+  { say: 'It is churning. Wait for the ! to appear.', done: () => G.fz.st === 'done' },
+  { say: 'Done. Tap the Batch freezer to take the tray.', ex: () => ({ k: 'freezer' }), done: () => G.P.hands && G.P.hands.t === 'tray' },
+  { say: 'The tray is still too soft to serve. Tap the Chiller to put it in.', ex: () => ({ k: 'chill', i: 0 }), done: () => !!G.chill[0] },
+  { say: 'Wait for the bar to turn green.', done: () => G.chill[0] && quality(G.chill[0].t) === 'ready' },
+  { say: 'Green means ready. Tap the Chiller to take it out. On a real night, leaving it too long freezes it hard.', ex: () => ({ k: 'chill', i: 0 }), done: () => G.P.hands && G.P.hands.t === 'tray' },
+  { say: 'Tap the Coffee pan to refill it.', ex: () => ({ k: 'pan', i: 1 }), done: () => G.pan[1] === G.max },
+  { say: 'That is everything. You can tap several things in a row and your server does them in order. Tap anywhere to begin.' }];
+function startTut(after) { mkDay(0); G.phase = 'tut'; G.drain = 0; G.pan = [6, 2]; G.tut = { i: 0, after }; SCENE = 'day'; spawn(); Object.assign(G.cust[0], { order: [0, 1], sl: 0, x: 120 }); }
+const tutBusy = () => G.q.length > 0 || !!G.P.act;
+function tutUpdate() { const s = TUT[G.tut.i], c = G.chill[0]; if (c && c.t > READY + 2) c.t = READY + 2; if (s.done && s.done()) G.tut.i++; }
+function tutEnd() { if (SAVE) { SAVE.tut = true; store(); } const a = G.tut.after; G.tut = null; a(); }
+function tutRect(a) { return a.k === 'pick' ? pickAt(a.f) : a.k === 'spot' ? { x: L.spots[a.i].cx - 27, y: 110, w: 54, h: 126 } : place(a); }
+function tutTap(x, y) {
+  if (y < 28 && x > 428) return tutEnd();
+  const s = TUT[G.tut.i]; if (!s.done) return tutEnd(); if (!s.ex || tutBusy()) return; const e = s.ex(); if (!e) return;
+  if (e.k === 'pick') { if (inR(x, y, pickAt(e.f), 3)) { G.picker = false; G.q.push({ k: 'freezer', f: e.f }); } return; }
+  const t = targetAt(x, y); if (!t || t.k !== e.k || (t.i ?? -1) !== (e.i ?? -1)) return;
+  if (t.k === 'freezer' && G.fz.st === 'idle') G.picker = true; else G.q.push(t);
+}
+function drawTut() {
+  const s = TUT[G.tut.i], e = s.ex && !tutBusy() && s.ex();
+  if (e) { const r = tutRect(e), p = Math.round(Math.abs(Math.sin(NOW * 5)) * 3), x0 = r.x - 3 - p, y0 = r.y - 3 - p, x1 = r.x + r.w + 3 + p, y1 = r.y + r.h + 3 + p, c = C.warn;
+    for (const [a, b, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { R(dx > 0 ? a : a - 9, dy > 0 ? b : b - 3, 9, 3, c); R(dx > 0 ? a : a - 3, dy > 0 ? b : b - 9, 3, 9, c); }
+    const ax = Math.round(r.x + r.w / 2), ay = y0 - 4; for (let i = 0; i < 6; i++) R(ax - i, ay - i - 1, i * 2 + 1, 1, c); R(ax - 2, ay - 14, 5, 8, c); }
+  flush(); const ls = wrap(s.say, 296, 11), h = ls.length * 13 + 10; box(12, 264 - h, 320, h, C.cream, C.ink); R(12, 266 - h, 4, h - 4, C.red); ls.forEach((l, i) => T(l, 24, 264 - h + 11 + i * 13, 11, C.ink));
+}
+/* ---------- sprites (placeholders until real art) ---------- */
+function person(x, y, k, dir, walk, o = {}) { // feet at x,y; about 18 x 46
+  x = Math.round(x); y = Math.round(y);
+  const b = walk ? Math.round(Math.abs(Math.sin(walk * 9)) * 1.4) : Math.round(Math.sin(NOW * 2.4 + x * .05) * .5 + .5), a = walk ? Math.round(Math.sin(walk * 9) * 3) : 0;
+  const Y = y - b, gown = k.fit === 'gown', legs = gown ? '#2a1a20' : k.col === '#e9e2d4' ? '#26222e' : k.col;
+  alpha(.3); R(x - 9, y - 1, 18, 3, '#000'); alpha(1);
+  R(x - 5 + a, y - 9, 4, 9, legs); R(x + 1 - a, y - 9, 4, 9, legs); R(x - 6 + a, y - 2, 6, 2, C.ink); R(x + 1 - a, y - 2, 6, 2, C.ink);
+  if (gown) { R(x - 6, Y - 28, 12, 10, k.col); for (let i = 0; i < 14; i++) { const w = 6 + i * .32; R(x - w, Y - 18 + i, w * 2, 1, k.col); } R(x - 6, Y - 19, 12, 2, C.brass); R(x + 3, Y - 16, 2, 11, 'rgba(0,0,0,.16)'); R(x - 9, Y - 27, 3, 10, k.skin); R(x + 6, Y - 27, 3, 10, k.skin); R(x - 3, Y - 28, 6, 2, k.skin); }
+  else { R(x - 7, Y - 28, 14, 20, k.col); R(x - 10, Y - 27, 3, 14, k.col); R(x + 7, Y - 27, 3, 14, k.col); R(x - 10, Y - 13, 3, 3, k.skin); R(x + 7, Y - 13, 3, 3, k.skin); R(x + 5, Y - 28, 2, 20, 'rgba(0,0,0,.2)'); if (!k.apron) { R(x - 2, Y - 28, 4, 10, '#fff'); R(x - 1, Y - 24, 1, 5, '#cfc7bd'); R(x - 3, Y - 28, 2, 2, C.red); R(x + 1, Y - 28, 2, 2, C.red); } }
+  if (k.apron) { R(x - 6, Y - 22, 12, 15, C.ink); suit(0, x, Y - 15, 1, C.red); R(x - 3, Y - 28, 2, 2, C.red); R(x + 1, Y - 28, 2, 2, C.red); }
+  R(x - 2, Y - 30, 4, 2, k.skin); R(x - 6, Y - 42, 12, 12, k.skin); R(x + (dir > 0 ? -6 : 5), Y - 42, 1, 12, 'rgba(0,0,0,.12)');
+  R(x - 6, Y - 45, 12, 5, k.hair); if (gown) { R(x - 7, Y - 43, 3, 14, k.hair); R(x + 4, Y - 43, 3, 14, k.hair); } else R(x + (dir > 0 ? -7 : 4), Y - 43, 3, 6, k.hair);
+  const e = dir > 0 ? 1 : -4;
+  if (k.shades) { R(x - 6, Y - 38, 12, 3, '#0b0b10'); R(x + e, Y - 38, 1, 1, '#8fa3c0'); } else { R(x + e, Y - 37, 1, 2, C.ink); R(x + e + 3, Y - 37, 1, 2, C.ink); }
+  if (k.mono) { R(x + e + 2, Y - 38, 3, 4, C.brass); R(x + e + 3, Y - 37, 1, 2, '#dff'); R(x - 4, Y - 33, 8, 2, k.hair); }
+  if (k.hat) { R(x - 12, Y - 45, 24, 2, C.ink); R(x - 7, Y - 50, 14, 5, C.ink); R(x - 7, Y - 46, 14, 1, C.red); }
+  if (o.angry) R(x - 3, Y - 32, 6, 1, '#7a1f2a'); else R(x + (dir > 0 ? 0 : -3), Y - 32, 3, 1, '#9a4a3a');
+}
+const GLASS = ['X...X', 'X...X', 'XXXXX', '.XXX.', '.XXX.'];
+function mark(f, x, y, sz, col) { if (FL[f].r) T(FL[f].r, x + .5, y + .5, sz, col || FL[f].t, 'center'); else map(GLASS, Math.round(x - 2), Math.round(y - 2), 1, { X: col || FL[f].t }); }
+function scoop(x, y, f, r, lab) { disc(x, y, r, FL[f].d); disc(x, y - 1, r - 1, FL[f].c); R(x - r + 2, y - r + 1, 2, 1, 'rgba(255,255,255,.45)'); if (lab) mark(f, x, y, r > 6 ? 10 : 8); }
+const SPOS = [[0, -11], [-3.6, -16.5], [3.6, -16.5]];
+function tub(x, y, s, k, seal) { // base at x,y. k=1 in hand, k=2 in order bubbles
+  x = Math.round(x); y = Math.round(y);
+  s.forEach((f, i) => scoop(x + Math.round(SPOS[i][0] * k), y + Math.round(SPOS[i][1] * k), f, 4 * k, k > 1));
+  const body = seal ? C.ink : C.cream;
+  for (let i = 0; i < 8 * k; i++) { const w = Math.round(5 * k - i * 1.6 / (8 * k) * k); R(x - w, y - 8 * k + i, w * 2, 1, body); }
+  if (seal) { R(x - 5 * k - 1, y - 9 * k, 10 * k + 2, 2 * k, C.ink); R(x - 5 * k - 1, y - 9 * k, 10 * k + 2, 1, '#55555c'); suit(0, x, y - 3.5 * k, k > 1 ? 1 : .6, C.red); }
+  else { for (let i = -5 * k; i < 5 * k; i += k) R(x + i, y - 8 * k, k, k, (i / k) % 2 ? C.ink : '#fff'); R(x - 5 * k, y - 7 * k, 10 * k, 1, '#bdb6a8'); suit(0, x, y - 3.5 * k, k > 1 ? 1 : .6, C.ink); }
+}
+function cardBack(x, y, w, h) { box(x, y, w, h, C.ink, '#fff'); R(x + 3, y + 3, w - 6, 1, '#3a3a40'); R(x + 3, y + h - 4, w - 6, 1, '#3a3a40'); R(x + 3, y + 3, 1, h - 6, '#3a3a40'); R(x + w - 4, y + 3, 1, h - 6, '#3a3a40'); suit(0, x + w / 2, y + h / 2, w > 34 ? 2 : 1, C.red); }
+function tray(x, y, f, q) { R(x - 10, y - 6, 20, 6, '#aab3bb'); R(x - 9, y - 9, 18, 5, FL[f].c); R(x - 9, y - 9, 18, 1, 'rgba(255,255,255,.5)'); if (q === 'hard') { alpha(.75); R(x - 10, y - 10, 20, 10, '#d6f0ff'); alpha(1); R(x - 6, y - 12, 1, 3, '#fff'); R(x + 4, y - 13, 1, 3, '#fff'); } }
+function spoon(x, y, f) { R(x, y, 2, 9, '#d4d8de'); disc(x, y - 1, 3, FL[f].c); R(x - 1, y - 3, 2, 1, '#fff'); }
+function note(x, y, c) { R(x, y - 6, 1, 6, c); R(x - 3, y - 1, 4, 3, c); R(x, y - 6, 4, 2, c); }
+function gramophone(x, y, on) { const j = on ? Math.round(Math.sin(NOW * 14)) : 0; R(x - 9, y - 8, 18, 8, '#6b3a22'); R(x - 9, y - 8, 18, 1, '#94572f'); R(x - 10, y - 1, 20, 1, C.brassD); R(x - 6, y - 10, 11, 2, C.ink); R(x + 6, y - 17, 2, 9, C.brass);
+  for (let i = 0; i < 10; i++) R(x + 5 - i, y - 19 - i * .7 + j - i * .45, 2, 4 + i * .9, i > 7 ? '#e6cf9a' : C.brass); disc(x - 6, y - 22 + j, 2, C.brassD);
+  if (on) for (let i = 0; i < 3; i++) { const t = (NOW * .9 + i / 3) % 1; alpha(1 - t); note(x - 12 + i * 8, y - 28 - t * 14, C.warn); alpha(1); } }
+function sealRoll(x, y) { R(x - 10, y - 3, 20, 3, C.brassD); disc(x - 3, y - 11, 8, C.ink); disc(x - 3, y - 11, 3, C.cream); R(x - 3, y - 6, 15, 4, C.ink); R(x + 6, y - 5, 2, 2, C.red); R(x + 11, y - 6, 1, 4, '#55555c'); }
+function heart(x, y, on) { map(['XX.XX', 'XXXXX', '.XXX.', '..X..'], Math.round(x), Math.round(y), 1, { X: on ? '#ff4560' : '#4a3a40' }); }
+function bar(x, y, w, f, c) { R(x, y, w, 4, C.ink); R(x + 1, y + 1, Math.max(0, Math.min(1, f)) * (w - 2), 2, c); }
+function freezerArt(x, y, F) { // 54 x 58 at top left
+  box(x, y, 54, 58, '#b9c2cc', '#6f7984'); R(x + 2, y + 2, 50, 3, '#dfe6ec'); R(x + 4, y + 50, 46, 5, '#8d97a3'); disc(x + 27, y + 27, 16, '#6f7984'); disc(x + 27, y + 27, 14, '#e7eef4');
+  if (F.f >= 0) { disc(x + 27, y + 27, 11, FL[F.f].c); mark(F.f, x + 27, y + 27, 11); if (F.st === 'churn') { const a = NOW * 6; R(x + 26 + Math.cos(a) * 8, y + 26 + Math.sin(a) * 8, 3, 3, '#fff'); R(x + 26 - Math.cos(a) * 8, y + 26 - Math.sin(a) * 8, 3, 3, '#fff'); } }
+  R(x + 44, y + 8, 4, 4, F.st === 'churn' ? C.warn : F.st === 'done' ? C.good : '#6f7984');
+}
+function chillArt(x, y, s, f, q) { box(x, y, 58, 58, '#d5e6ee', '#7e99a8'); R(x + 5, y + 7, 48, 34, '#17324a'); R(x + 5, y + 7, 48, 2, '#0e2233'); R(x + 5, y + 36, 48, 2, '#8fb4c8'); R(x + 9, y + 9, 2, 26, 'rgba(255,255,255,.12)'); if (s) { tray(x + 29, y + 36, f, q); mark(f, x + 29, y + 20, 10, '#fff'); } R(x + 51, y + 44, 3, 9, '#7e99a8'); }
+function slot(x, y, sp) { // idle casino machine in the background, 26 x 46, base at y
+  box(x, y - 46, 26, 46, '#6a1a24', C.ink); R(x + 3, y - 44, 20, 5, C.brass); for (let i = 0; i < 4; i++) R(x + 4 + i * 5, y - 43, 3, 3, (Math.floor(NOW * 3 + i + sp) % 2) ? '#fff6c8' : '#8a3020'); R(x + 3, y - 36, 20, 13, C.cream);
+  for (let i = 0; i < 3; i++) suit(Math.floor(sp + i * 1.7), x + 6.5 + i * 7, y - 29.5, 1, suitCol(Math.floor(sp + i * 1.7) % 4));
+  R(x + 5, y - 18, 16, 3, C.ink); R(x + 6, y - 10, 14, 5, C.brassD); R(x + 26, y - 34, 2, 12, '#c9ced4'); disc(x + 27, y - 36, 2, C.red);
+}
+function palm(x, y) { box(x - 8, y - 14, 16, 14, '#8a4a2a', C.ink); R(x - 1, y - 40, 3, 26, '#5a3a20'); for (let i = 0; i < 5; i++) { const a = -2.6 + i * .52; for (let j = 0; j < 14; j++) R(x + Math.cos(a) * j * 1.6 - 1, y - 40 + Math.sin(a) * j * 1.2 + j * j * .07, 4, 2, j % 4 ? '#3f8a4a' : '#2f6a3a'); } }
+function painting(x, y, wig) { R(x - 6, y + 13, 6, 9, C.brass); R(x - 4, y + 15, 3, 5, '#e8b08a'); R(x + 30, y + 13, 6, 9, C.brass); R(x + 31, y + 15, 3, 5, '#e8b08a'); if (wig) { R(x - 8, y + 11, 3, 5, '#e8b08a'); R(x + 35, y + 11, 3, 5, '#e8b08a'); }
+  box(x, y, 30, 38, '#2e3f38', C.brass); R(x + 9, y + 9, 12, 13, '#e8b08a'); R(x + 8, y + 5, 14, 6, '#4a2a1a'); R(x + 6, y + 22, 18, 14, '#33415c'); const lk = wig ? Math.round(Math.sin(NOW * 5)) : 0; R(x + 11 + lk, y + 14, 2, 2, C.ink); R(x + 17 + lk, y + 14, 2, 2, C.ink); R(x + 12, y + 19, 6, 1, '#8a3a2a'); }
+function bubble(x, y, w, h) { box(x - w / 2, y - h, w, h, C.cream, C.ink); for (let i = 0; i < 4; i++) R(x - 4 + i, y - 1 + i, 8 - i * 2, 1, C.cream); }
+function chipBand(x, y, w) { for (let i = 0; i < w; i += 6) { R(x + i, y, Math.min(3, w - i), 2, '#fff'); } }
+
+/* ---------- the lobby ---------- */
+function drawBack() {
+  R(-OX, 24, VW, 114, C.wall);
+  for (let x = -96; x < W + 96; x += 24) for (let y = 34; y < 94; y += 16) suit(0, x + ((y - 34) / 16 % 2 ? 12 : 0), y, 1, C.wall2);
+  R(-OX, 90, VW, 3, C.brassD); R(-OX, 90, VW, 1, C.brass); R(-OX, 93, VW, 45, C.wood); for (let x = -96; x < W + 96; x += 32) { R(x + 4, 98, 24, 30, '#262221'); R(x + 4, 98, 24, 1, '#3a3432'); }
+  R(-OX, 128, VW, 10, '#121010');
+  box(150, 29, 122, 34, C.ink, C.cream); suit(0, 163, 46, 2, C.red); const fl = Math.sin(NOW * 13) > .97 ? .55 : 1; alpha(fl); T('IN SPADES', 219, 41, 15, C.cream, 'center'); alpha(1); T(G.tut ? 'Gelato · practice' : 'Gelato · night ' + (G.d + 1), 219, 54, 8, '#c9343c', 'center');
+  drawClock();
+  const c = L.cups; R(c.x, c.y + 20, c.w, 2, C.brass); R(c.x, c.y + 44, c.w, 2, C.brass); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) tub(c.x + 8 + i * 11, c.y + 20 + j * 24, [], 1);
+  T('Tubs', c.x + c.w / 2, c.y - 4, 8, C.cream, 'center');
+  const t = L.trash; box(t.x + 1, t.y + 4, t.w - 2, t.h - 4, '#8a929c', C.ink); R(t.x, t.y + 1, t.w, 4, '#5c636c'); R(t.x + 7, t.y + 10, 2, 13, '#6a717b'); R(t.x + 14, t.y + 10, 2, 13, '#6a717b'); T('Trash', t.x + t.w / 2, t.y - 5, 8, C.cream, 'center');
+  const m = L.freezer, F = G.fz; freezerArt(m.x, m.y, F); T('Batch freezer', m.x + m.w / 2, m.y + m.h + 6, 8, C.cream, 'center');
+  if (F.st === 'churn') bar(m.x + 5, m.y + 51, m.w - 10, F.t / G.churn, C.warn); else if (F.st === 'idle') T('tap', m.x + 27, m.y + 27, 9, '#6f7984', 'center');
+  if (F.st === 'done') { const b = Math.round(Math.sin(NOW * 8) * 2); box(m.x + m.w - 12, m.y - 4 + b, 14, 14, C.warn, C.ink); T('!', m.x + m.w - 5, m.y + 3 + b, 11, C.ink, 'center'); }
+  L.chill.forEach((r, i) => {
+    if (i >= G.nChill) { box(r.x, r.y, r.w, r.h, '#1f1f23', '#3a3a40'); T('Chiller 2', r.x + 29, r.y + 24, 8, '#8a8a92', 'center'); T('in the shop', r.x + 29, r.y + 35, 8, '#8a8a92', 'center'); return; }
+    const s = G.chill[i], q = s && quality(s.t); if (q === 'ready' && Math.sin(NOW * 10) > 0) box(r.x - 2, r.y - 2, r.w + 4, r.h + 4, C.good); chillArt(r.x, r.y, s, s && s.f, q);
+    if (!s) T('empty', r.x + 29, r.y + 23, 8, '#7fa6bd', 'center'); else if (q === 'soft') bar(r.x + 5, r.y + 46, 44, s.t / READY, C.warn); else if (q === 'ready') bar(r.x + 5, r.y + 46, 44, 1 - (s.t - READY) / (G.hard - READY), C.good); else T('Too hard', r.x + 27, r.y + 49, 9, '#2c6fa0', 'center');
+    T(G.nChill > 1 ? 'Chiller ' + (i + 1) : 'Chiller', r.x + 29, r.y + r.h + 6, 8, C.cream, 'center');
+  });
+}
+function drawClock() {
+  const cx = 121, cy = 47, r = 18, h = (G.clock + 600) / 60, at = t => t / 12 * Math.PI * 2 - Math.PI / 2;
+  disc(cx, cy, r + 2, C.brass); disc(cx, cy, r, C.cream);
+  for (let t = 18; t < 28; t += .12) { const a = at(t), col = t < h ? '#d2cabb' : t < 20 ? C.warn : t < 27 ? '#4db36a' : C.red; R(cx + Math.cos(a) * (r - 2) - 1, cy + Math.sin(a) * (r - 2) - 1, 3, 3, col); }
+  const hand = (a, l, c, t) => line(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, c, t); hand(G.clock % 60 / 60 * Math.PI * 2 - Math.PI / 2, 12, '#9a8a80', 1); hand(at(h), 8, C.red, 2); disc(cx, cy, 1, C.ink);
+  T(G.phase === 'tut' ? 'Practice' : G.phase === 'prep' ? 'Opens 20:00' : G.phase === 'closing' ? 'Closed' : 'Closes 04:00', cx, cy + r + 9, 8, G.clock > 1020 && Math.sin(NOW * 8) > 0 ? '#ff8f9c' : C.cream, 'center');
+}
+function panLabel(f, x, y, w) { const n = FL[f].n.toUpperCase(), ws = n.split(' '); if (ws.length > 1 && measure(n, 7) > w - 2) { T(ws[0], x, y - 3.5, 7, C.ink, 'center'); T(ws.slice(1).join(' '), x, y + 3.5, 7, C.ink, 'center'); } else T(n, x, y, 7, C.ink, 'center'); }
+function drawFront() {
+  R(-OX, 180, VW, 90, C.carpet); for (let x = -104; x < W + 104; x += 26) for (let y = 192; y < 270; y += 20) suit((x + 104) / 26 + (y - 192) / 20, x + ((y - 192) / 20 % 2 ? 13 : 0), y, 1, C.carpet2);
+  R(-OX, 180, VW, 5, 'rgba(0,0,0,.3)');
+  R(-OX, 138, 116 + OX, 42, '#1d1a19'); R(-OX, 138, 116 + OX, 3, C.brass); for (let i = 0; i < 4; i++) slot(-50 + i * 30, 218, i * 2.3); palm(92, 222);
+  R(112, 138, W - 112 + OX, 42, C.ink); R(112, 138, W - 112 + OX, 3, '#3a3a40'); chipBand(112, 141, W - 112 + OX); R(112, 178, W - 112 + OX, 2, C.brassD);
+  R(115, 143, 220, 35, '#cfe6ee'); R(115, 143, 220, 2, '#fff');
+  L.pan.forEach((d, i) => {
+    const n = G.pan[i], fh = Math.round(13 * Math.min(1, n / G.max)); R(d.x, d.y, d.w, 17, '#8f9aa3'); R(d.x + 1, d.y + 1, d.w - 2, 15, '#46505a');
+    if (n > 0) { R(d.x + 1, d.y + 16 - fh, d.w - 2, fh, FL[i].c); R(d.x + 1, d.y + 16 - fh, d.w - 2, 1, 'rgba(255,255,255,.5)'); }
+    box(d.x + 2, d.y + 3, 12, 12, C.cream, C.ink); mark(i, d.x + 8, d.y + 9, 10, C.ink);
+    if (n > 0) T(n, d.x + d.w - (d.w > 40 ? 12 : 9), d.y + 9, 11, '#fff', 'center'); else if (Math.sin(NOW * 6) > 0) T('0', d.x + d.w - 9, d.y + 9, 11, '#ff9aa8', 'center');
+    R(d.x, d.y + 18, d.w, 14, C.cream); panLabel(i, d.x + d.w / 2, d.y + 25.5, d.w);
+  });
+  if (G.D.seal) { sealRoll(55, 138); T('Seals', 55, 113, 8, C.cream, 'center'); }
+  if (G.D.music) { gramophone(94, 138, G.music.on > 0); if (G.music.on <= 0 && G.music.cd > 0) bar(82, 142, 24, 1 - G.music.cd / 35, C.warn); }
+}
+const ME = { skin: '#f1c6a0', hair: '#4a2a1a', fit: 'tux', col: C.cream, apron: 1 };
+function drawPlayer() {
+  const P = G.P, mv = P.act && P.act.st === 'walk'; person(P.x, P.y + 20, ME, P.dir, mv ? P.t : 0); const h = P.hands, x = P.x + P.dir * 12, y = P.y + 2;
+  if (!h) { R(P.x - P.dir * 10, P.y - 2, 2, 8, '#c9ced4'); R(P.x - P.dir * 10 - 1, P.y + 5, 4, 5, '#e8edf2'); return; }
+  if (h.t === 'cup') { tub(x, y, h.s, 1, h.seal); h.s.forEach((f, i) => { box(P.x - 14 + i * 10 - (h.s.length - 1) * 5 + 9, P.y - 42, 9, 10, FL[f].c, C.ink); mark(f, P.x - 10 + i * 10 - (h.s.length - 1) * 5 + 9.5, P.y - 37, 8); }); }
+  else if (h.t === 'spoon') spoon(x, y - 8, h.f); else { tray(x, y, h.f, h.q); T(h.q === 'ready' ? 'ready' : h.q === 'soft' ? 'soft' : 'hard', P.x, P.y - 41, 9, h.q === 'ready' ? '#a6f0a6' : '#bfe4ff', 'center'); }
+}
+function drawBubble(c) {
+  const at = c.st === 'sample' || c.st === 'order';
+  if (c.st !== 'leave') for (let i = 0; i < 4; i++) heart(c.x - 12 + i * 6, c.y - 57, c.p >= i + .5);
+  if (c.st === 'leave' && c.took) tub(c.x + c.dir * 11, c.y - 16, c.took, 1, c.tookSeal);
+  if (c.st !== 'leave' && G.music.on > 0) { const t = (NOW * .8 + c.bob) % 1; alpha(1 - t); note(c.x + 12, c.y - 48 - t * 12, C.warn); alpha(1); }
+  if (GUEST[c.kind] && c.st !== 'leave' && !at) T(GUEST[c.kind].n, c.x, c.y - 64, 8, C.warn, 'center');
+  const y = c.y - 62;
+  if (c.st === 'sample') { bubble(c.x, y, 66, 40); if (c.taste > 0) T('mmm', c.x, y - 20, 13, C.ink, 'center'); else { scoop(c.x - 19, y - 22, c.sf, 9, 1); T('taste', c.x + 11, y - 23, 11, C.ink, 'center'); for (let i = 0; i < c.sl; i++) R(c.x - 2 - (c.sl - 1) * 4 + i * 8, y - 8, 5, 4, C.red); } }
+  if (c.st === 'order') {
+    if (c.secret && c.up <= 0) { cardBack(c.x - 24, y - 58, 48, 58); T('tap to peek', c.x, y - 9, 7.5, C.cream, 'center'); }
+    else { bubble(c.x, y, 44, 58); tub(c.x, y - 5, c.order, 2, c.seal); if (c.seal) T('sealed', c.x, y - 50, 8, C.red, 'center'); if (c.secret) bar(c.x - 19, y - 56, 38, c.up / G.peek, C.red); }
+  }
+}
+function speech(c) { const s = c.say, ls = wrap(s, 128, 9), w = Math.max(...ls.map(l => measure(l, 9))) + 12, h = ls.length * 11 + 6, x = Math.max(4 - OX, Math.min(W + OX - w - 4, c.x - w / 2)), y = c.y - (c.st === 'leave' ? 56 : 66); box(x, y - h, w, h, '#fff', C.ink); ls.forEach((l, i) => T(l, x + 6, y - h + 9 + i * 11, 9, C.ink)); }
+function drawBadges() { const all = G.P.act ? [G.P.act.a, ...G.q] : G.q, seen = {}; all.forEach((a, i) => { const k = a.k + (a.i ?? a.x ?? ''), n = seen[k] = (seen[k] || 0) + 1; let x, y; if (a.k === 'spot') { x = L.spots[a.i].cx + 14; y = 194; } else if (a.k === 'pan') { x = L.pan[a.i].x + L.pan[a.i].w - 3; y = 146; } else { const r = place(a); x = r.x + r.w - 2; y = r.y + 3; } x += (n - 1) * 9; disc(x, y, 6, '#fff'); disc(x, y, 5, C.red); T(i + 1, x + .5, y + .5, 9, '#fff', 'center'); }); }
+function star(x, y, on) { map(['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'], Math.round(x - 3), Math.round(y - 3), 1, { X: on ? C.warn : '#5a5a60' }); }
+function drawHUD() {
+  R(-OX, 0, VW, 24, C.night); R(-OX, 23, VW, 1, C.brassD); T(G.tut ? 'Practice' : 'Night ' + (G.d + 1), 4, 7, 10, C.cream); T(G.tut ? 'No timer' : (G.phase === 'prep' ? 'Prep ' : G.phase === 'closing' ? 'Closing ' : 'Open ') + clk(G.clock), 4, 18, 9, '#b9b3a8');
+  const c = G.coins, mx = G.expert * 1.25, x0 = 124, w = 250, col = c >= G.expert ? '#ff8fc0' : c >= G.goal ? '#8fe38f' : C.warn; T('$' + c, x0 - 6, 11, 14, col, 'right');
+  R(x0, 5, w, 7, '#2e2e33'); R(x0, 5, Math.min(1, c / mx) * w, 7, col); R(x0, 5, w, 1, 'rgba(255,255,255,.2)');
+  [[G.goal, 1], [G.expert, 2]].forEach(([v, n]) => { const x = x0 + w * v / mx, on = c >= v, p = on && G.starT > 0 && G.starN === n && Math.sin(NOW * 14) > 0; disc(x, 8, p ? 8 : 6, on ? '#8a5a10' : '#1c1c20'); if (n === 1) star(x, 8, on); else { star(x - 2, 7, on); star(x + 3, 9, on); } T('$' + v, x, 19, 9, on ? C.warn : '#b9b3a8', 'center'); });
+  if (c > G.expert) T('+$' + (c - G.expert), x0 + w, 19, 9, '#ff8fc0', 'right'); T('Angry ' + G.angry, 392, 12, 10, '#ff9aa8');
+  if (G.tut) { box(436, 2, 40, 20, '#2e2e33', '#5a5a60'); T('Skip', 456, 12.5, 10, C.cream, 'center'); return; }
+  box(448, 2, 28, 20, '#2e2e33', '#5a5a60'); R(456, 6, 4, 12, C.cream); R(464, 6, 4, 12, C.cream);
+}
+const pickAt = i => { const n = G.nf, cols = n > 4 ? 3 : n, w = 244 / cols; return { x: 230 + (i % cols) * w, y: (n > 4 ? 84 : 98) + Math.floor(i / cols) * 27, w: w - 4, h: 24 }; };
+function drawPicker() { const two = G.nf > 4; box(224, two ? 70 : 84, 252, two ? 70 : 42, C.ink, C.cream); T('Which flavour?', 232, two ? 77 : 91, 9, C.cream); for (let i = 0; i < G.nf; i++) { const b = pickAt(i); box(b.x, b.y, b.w, b.h, C.cream, FL[i].d); scoop(b.x + 11, b.y + 12, i, 8, 1); const n = FL[i].n.toUpperCase(), ws = n.split(' '), tw = b.w - 24; if (ws.length > 1 && measure(n, 8) > tw) { T(ws[0], b.x + 22, b.y + 8, 8, C.ink); T(ws.slice(1).join(' '), b.x + 22, b.y + 17, 8, C.ink); } else T(n, b.x + 22, b.y + 12.5, 8, C.ink); } }
+
+/* ---------- animated instructions ---------- */
+const DEMOS = {
+  serve: { t: [{ ic: 'cups' }, { ic: 'pan', f: 0 }, { ic: 'pan', f: 1 }, { ic: 'cust', o: [0, 1] }], c: ['Tap Tubs to take one', 'Tap a flavour to scoop it', 'Tap the next flavour', 'Tap the customer to hand it over'] },
+  make: { t: [{ ic: 'fz' }, { ic: 'pick', f: 0 }, { ic: 'fz', f: 0, done: 1 }, { ic: 'chill', f: 0, p: .5 }, { ic: 'chill', f: 0, p: 1, ok: 1 }, { ic: 'pan', f: 0, full: 1 }], c: ['Tap the Batch freezer', 'Pick a flavour', 'When it shows !, tap it to take the tray', 'Tap the Chiller to put the tray in', 'Tap it again while the bar is green', 'Tap the matching pan to refill it'] },
+  taste: { t: [{ ic: 'cust', ta: 2, nt: 1 }, { ic: 'pan', f: 2 }, { ic: 'cust', ta: 2 }, { ic: 'cust', o: [2, 0], nt: 1 }], c: ['They want a taste of the 3', 'With empty hands, tap that flavour', 'Tap the customer to give the taste', 'Now they order as usual'] },
+  music: { t: [{ ic: 'q', h: 1, nt: 1 }, { ic: 'music' }, { ic: 'q', h: 3, nt: 1 }, { ic: 'music', cd: 1, nt: 1 }], c: ['Hearts running low', 'Tap the Gramophone', 'Everyone\'s hearts refill while it plays', 'Then it rests until the bar fills'] },
+  seal: { t: [{ ic: 'cust', o: [3, 0], seal: 1, nt: 1 }, { ic: 'cups' }, { ic: 'pan', f: 3 }, { ic: 'pan', f: 0 }, { ic: 'seal' }, { ic: 'cust', o: [3, 0], seal: 1 }], c: ['A black tub means a sealed takeaway', 'Take a tub', 'Scoop the flavours first', 'Scoop the next one', 'Then tap Seals', 'Hand it over'] },
+  secret: { t: [{ ic: 'cust', back: 1 }, { ic: 'cust', o: [4, 1], sh: 1, nt: 1 }, { ic: 'cups' }, { ic: 'pan', f: 4 }, { ic: 'pan', f: 1 }, { ic: 'cust', back: 1 }], c: ['Tap the face-down card with empty hands', 'It turns over for a few seconds. Remember it', 'Take a tub', 'Scoop the first flavour', 'Scoop the second', 'Hand it over, even though it is face down again'] } };
+function demoIcon(t, x, y) {
+  if (t.ic === 'cups') tub(x, y + 14, [], 2);
+  else if (t.ic === 'pan') { const h = t.full ? 18 : 11; R(x - 17, y - 11, 34, 23, '#8f9aa3'); R(x - 15, y - 9, 30, 19, '#46505a'); R(x - 15, y + 10 - h, 30, h, FL[t.f].c); box(x - 7, y - 7, 13, 13, C.cream, C.ink); mark(t.f, x - 1, y - 1, 10, C.ink); }
+  else if (t.ic === 'fz') { g.save(); g.translate(Math.round(x - 19), Math.round(y - 19)); g.scale(.7, .66); freezerArt(0, 0, { st: t.f == null ? 'idle' : 'done', f: -1 }); g.restore(); if (t.f != null) disc(x, y - 1, 7, FL[t.f].c); if (t.done) { box(x + 9, y - 21, 11, 12, C.warn, C.ink); T('!', x + 14.5, y - 15, 9, C.ink, 'center'); } }
+  else if (t.ic === 'pick') for (let i = 0; i < 4; i++) { const a = x - 17 + i % 2 * 18, b = y - 17 + (i >> 1) * 18; box(a, b, 16, 16, FL[i].c, i === t.f ? C.red : C.ink); mark(i, a + 8, b + 8, 9); }
+  else if (t.ic === 'chill') { box(x - 18, y - 18, 36, 36, '#d5e6ee', '#7e99a8'); R(x - 15, y - 15, 30, 21, '#17324a'); tray(x, y + 4, t.f); bar(x - 14, y + 10, 28, t.p, t.ok ? C.good : C.warn); }
+  else if (t.ic === 'music') { gramophone(x + 1, y + 16, !t.cd); if (t.cd) bar(x - 13, y + 17, 26, .4, C.warn); }
+  else if (t.ic === 'seal') sealRoll(x, y + 12);
+  else {
+    g.save(); g.beginPath(); g.rect(Math.round(x - 21), Math.round(y - 19), 42, 38); g.clip();
+    const k = { skin: '#f1c6a0', hair: '#6b3a22', fit: 'tux', col: '#33415c', shades: t.back || t.sh };
+    if (t.ic === 'q') { person(x - 10, y + 32, k, 1, 0); person(x + 10, y + 32, { ...k, fit: 'gown', col: GOWN[0], shades: 0 }, 1, 0); for (let i = 0; i < 3; i++) { heart(x - 19 + i * 6, y - 18, i < t.h); heart(x + 2 + i * 6, y - 18, i < t.h); } }
+    else person(x - 11, y + 32, k, 1, 0); g.restore();
+    if (t.back) cardBack(x, y - 17, 20, 28); else if (t.o) { box(x - 2, y - 19, 23, 33, C.cream, C.ink); tub(x + 10, y + 11, t.o, 1, t.seal); t.o.forEach((f, i) => mark(f, x + 10 + SPOS[i][0], y + 11 + SPOS[i][1], 7)); } else if (t.ta != null) { box(x, y - 17, 20, 20, C.cream, C.ink); scoop(x + 10, y - 7, t.ta, 7, 1); }
+  }
+}
+function drawDemo(k) {
+  const D = DEMOS[k], n = D.t.length, el = (NOW - DEMO0) % (n * 1.6 + 1.2), cur = Math.min(n - 1, Math.floor(el / 1.6)), ph = el / 1.6 - cur, sp = 372 / n; let tap = 0;
+  D.t.forEach((t, i) => {
+    const x = Math.round(54 + sp * (i + .5)), y = 160, act = i === cur; if (!t.nt) tap++; const n0 = tap;
+    if (act) box(x - 25, y - 23, 50, 46, C.red); box(x - 23, y - 21, 46, 42, '#fff', act ? C.red : '#c9c2b4'); demoIcon(t, x, y);
+    if (i > cur) { alpha(.55); box(x - 23, y - 21, 46, 42, C.cream); alpha(1); }
+    if (i < n - 1) for (let j = 0; j < 3; j++) R(x + sp / 2 - 1 + j, y - 2 + j, 1, 5 - j * 2, '#a9a294');
+    if (!t.nt) { disc(x - 21, y - 19, 6, '#fff'); disc(x - 21, y - 19, 5, C.red); T(n0, x - 20.5, y - 18.5, 9, '#fff', 'center'); if (act && ph < .5) { const r = Math.round(3 + ph * 18); alpha(1 - ph * 2); for (let a = 0; a < 6.28; a += .16) R(x + Math.cos(a) * r, y + 4 + Math.sin(a) * r, 2, 2, C.red); alpha(1); } }
+  });
+  T(D.c[cur], 240, 194, 10, C.red, 'center');
+}
+
+/* ---------- panels and menus ---------- */
+function shade() { flush(); alpha(.86); R(-OX, 0, VW, H, C.night); alpha(1); }
+function button(x, y, w, h, s, main) { box(x, y, w, h, main ? C.red : C.cream, main ? '#7a1a20' : C.ink); if (main) R(x + 3, y + 2, w - 6, 1, '#e8747a'); T(s, x + w / 2, y + h / 2 + .5, 11, main ? '#fff' : C.ink, 'center'); }
+function modeRow(y) { ['relaxed', 'normal'].forEach((m, i) => { const x = 150 + i * 94, on = MODE === m; box(x, y - 9, 86, 18, on ? C.ink : C.cream, on ? C.cream : C.ink); if (on) box(x + 1, y - 8, 84, 16, C.ink, C.red); T(MODES[m].n, x + 43, y + .5, 10, on ? C.cream : C.ink, 'center'); }); }
+function panel(lines, b1, b2) {
+  shade(); box(36, 12, 408, 234, C.cream, C.ink); for (const [x, y] of [[47, 24], [433, 234]]) suit(0, x, y, 1, C.ink);
+  let y = 30; for (const l of lines) { if (l.demo) drawDemo(l.demo); else if (l.mode) modeRow(194); else if (l.lab) T(l.lab, 240, 178, 10, C.dim, 'center'); else if (l.h) { T(l.h, 240, y, 16, C.red, 'center'); y += 19; } else { for (const s of wrap(l, 362, 10.5)) { T(s, 59, y, 10.5, C.ink); y += 13; } y += 5; } }
+  if (b2) { button(112, 212, 120, 26, b1, 1); button(248, 212, 120, 26, b2); } else button(180, 212, 120, 26, b1, 1);
+}
+const cardAt = i => ({ x: 66 + i * 59, y: 88, w: 52, h: 72 });
+function drawMenu() {
+  R(-OX, 0, VW, H, C.night); for (let x = -90; x < W + 90; x += 30) for (let y = 10; y < 270; y += 26) suit(0, x + ((y - 10) / 26 % 2 ? 15 : 0), y, 1, '#19191c');
+  suit(0, 104, 38, 3, C.red); T('SEALED IN SPADES', 252, 38, 30, C.cream, 'center'); T('A gelato counter. A casino. A misunderstanding.', 240, 66, 12, C.brass, 'center');
+  for (let i = 0; i < 6; i++) {
+    const c = cardAt(i), j = i === 5, ok = SAVE && (j ? SAVE.cellar : SAVE.day >= i), y = c.y + (ok && SAVE.cur === i && !SAVE.cellar ? Math.round(Math.sin(NOW * 3) * 2) : 0); if (!ok) { cardBack(c.x, y, c.w, c.h); continue; }
+    box(c.x, y, c.w, c.h, C.cream, '#fff');
+    if (j) { T('Joker', c.x + 26, y + 12, 11, C.red, 'center'); cat(c.x + 26, y + 48, 'sit'); T('the cellar', c.x + 26, y + 62, 9, C.dim, 'center'); }
+    else { T(i ? i + 1 : 'A', c.x + 9, y + 11, 13, C.ink, 'center'); suit(0, c.x + 9, y + 23, 1, C.ink); suit(0, c.x + 28, y + 36, 3, C.ink); star(c.x + 20, y + 62, SAVE.stars[i] > 0); star(c.x + 34, y + 62, SAVE.stars[i] > 1); }
+  }
+  T(SAVE ? (confirmNew ? 'Tap "Erase save?" to start over from night 1.' : 'Bank $' + SAVE.bank + '. Tap a card to replay that night.') : 'Chapter 1: five nights, some very odd customers and a locked cellar.', 240, 173, 11, confirmNew ? '#ff8f9c' : C.cream, 'center');
+  modeRow(194); if (SAVE) { button(112, 212, 120, 26, SAVE.done ? 'Play again' : 'Continue', 1); button(248, 212, 120, 26, confirmNew ? 'Erase save?' : 'New game'); } else button(180, 212, 120, 26, 'New game', 1); T(VER, 474, 262, 8, '#6a6a70', 'right'); box(6, 244, 76, 20, C.ink, C.cream); T('How to play', 44, 254.5, 10, C.cream, 'center');
+}
+const itemAt = i => ({ x: 48 + i % 2 * 194, y: 42 + (i >> 1) * 42, w: 190, h: 38 });
+function drawShop() {
+  R(-OX, 0, VW, H, C.night); box(36, 8, 408, 240, C.cream, C.ink); T('Upgrade shop', 52, 26, 16, C.red); T('Bank $' + SAVE.bank, 428, 26, 13, C.ink, 'right');
+  UPS.forEach((u, i) => { const b = itemAt(i), l = SAVE.up[u.k] | 0, max = l >= u.lv.length, nx = u.lv[Math.min(l, u.lv.length - 1)], can = !max && SAVE.bank >= nx[0]; if (G.d < (u.from || 0)) { box(b.x, b.y, b.w, b.h, '#e6e0d4', '#c9c2b4'); T('Opens later', b.x + b.w / 2, b.y + 19, 10, '#9a9488', 'center'); return; }
+    box(b.x, b.y, b.w, b.h, max ? '#dfeccb' : can ? '#fff' : '#e9e3d7', can ? C.red : '#9a9488'); T(u.n + (u.lv.length > 1 ? ' ' + ['I', 'II'][Math.min(l, u.lv.length - 1)] : ''), b.x + 8, b.y + 12, 11, C.ink); T(nx[1], b.x + 8, b.y + 27, 9.5, C.dim); T(max ? 'Owned' : '$' + nx[0], b.x + b.w - 8, b.y + 12, 11, max ? '#2f7a2f' : can ? C.red : '#9a9488', 'right'); });
+  button(170, 215, 140, 26, 'Start night ' + (G.d + 1), 1);
+}
+function drawResults() {
+  const l = [{ h: 'Night ' + (G.d + 1) + (G.pass ? ' complete' : ' failed') }, 'Earned $' + G.coins + ' (goal $' + G.goal + ', two stars $' + G.expert + '). ' + (G.coins >= G.expert ? 'Two stars!' : G.pass ? 'One star.' : 'Goal missed.'), 'Served ' + G.served + '. Left angry ' + G.angry + '.' + (G.walked ? ' Turned away by a full queue ' + G.walked + '.' : '')];
+  l.push(G.lost ? 'Note under the tip jar: "CONTACT COMPROMISED. ALSO HUNGRY."' : G.D.guests.length ? 'Note under the tip jar: "MESSAGE RECEIVED. SECOND HELPING ADVISED."' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
+  if (G.pass) l.push('$' + G.coins + ' added to the bank. Bank: $' + SAVE.bank + '.'); else l.push('The hotel would like a word about the rent. Nothing is banked.', { lab: 'Difficulty for the retry' }, { mode: 1 });
+  panel(l, G.pass ? 'Continue' : 'Retry night', 'Main menu');
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.night; ctx.fillRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, OX, 0); texts = []; alpha(1);
+  if (SCENE === 'menu') { drawMenu(); flush(); return; } if (SCENE === 'shop') { drawShop(); flush(); return; } if (SCENE === 'cellar') { drawCellar(); flush(); return; }
+  drawBack(); flush(); drawPlayer(); flush(); drawFront(); flush();
+  const cs = [...G.cust].sort((a, b) => a.y - b.y); cs.forEach(c => person(c.x, c.y, c.look, c.dir, c.mv ? c.bob : 0, { angry: c.p < 1.5 })); cs.forEach(drawBubble); flush(); cs.forEach(c => { if (c.say && c.sayT > 0) speech(c); });
+  drawBadges(); G.fx.forEach(f => { alpha(Math.min(1, f.t / f.m * 2)); T(f.s, f.x + .8, f.y + .8, 10, '#000', 'center'); T(f.s, f.x, f.y, 10, f.c, 'center'); alpha(1); });
+  drawHUD(); if (G.picker) { flush(); drawPicker(); } if (G.tut && SCENE === 'day' && !G.paused) { flush(); drawTut(); } if (G.banner) { flush(); box(110, 112, 260, 32, C.ink, C.cream); T(G.banner.s, 240, 128, 13, C.warn, 'center'); }
+  if (SCENE === 'pages') panel(PAGES[PG], PG < PAGES.length - 1 ? 'Next' : 'Continue'); else if (SCENE === 'results') drawResults(); else if (G.paused) panel([{ h: 'Paused' }, 'Main menu abandons this night. Your saved progress and bank are kept, and you can change difficulty there.'], 'Resume', 'Main menu');
+  flush();
+}
+/* ---------- the cellar: a wordless puzzle scene ---------- */
+let K = null;
+function openCellar() { const code = [ri(4), ri(4), ri(4)]; if (code[0] === code[1]) code[1] = (code[1] + 1) % 4; K = { code, dial: code.map(c => (c + 1 + ri(3)) % 4), lit: false, light: 0, lid: 0, lidOn: true, cat: 'sleep', cx: 118, cy: 172, coin: 'hidden', cxy: [118, 176], reel: null, spin: 0, open: 0, won: false, t: 0, idle: 0, hint: 0, wob: {}, fall: 0 }; SCENE = 'cellar'; }
+function cat(x, y, st) { // base at x,y
+  const f = '#c9833a', l = '#e6a860';
+  if (st === 'sleep') { const b = Math.round(Math.sin(NOW * 1.8)); box(x - 14, y - 9 - (b > 0 ? 1 : 0), 27, 9 + (b > 0 ? 1 : 0), f); disc(x + 9, y - 6, 5, f); R(x + 5, y - 13, 3, 3, f); R(x + 11, y - 13, 3, 3, f); R(x + 7, y - 6, 2, 1, '#e8b08a'); R(x + 11, y - 6, 2, 1, '#e8b08a'); R(x - 14, y - 2, 20, 2, l); return; }
+  const w = st === 'walk' ? Math.round(Math.sin(NOW * 12) * 2) : 0, e = st === 'eat' ? Math.round(Math.sin(NOW * 9)) + 2 : 0;
+  if (st === 'sit') { R(x - 6, y - 14, 12, 14, f); disc(x, y - 18, 6, f); R(x - 6, y - 27, 3, 4, f); R(x + 4, y - 27, 3, 4, f); R(x - 3, y - 19, 2, 2, C.warn); R(x + 2, y - 19, 2, 2, C.warn); R(x - 9, y - 3, 4, 3, f); R(x - 1, y - 16, 2, 1, '#e8b08a'); return; }
+  box(x - 12, y - 13, 22, 9, f); R(x - 10 + w, y - 5, 3, 5, f); R(x - 4 - w, y - 5, 3, 5, f); R(x + 3 + w, y - 5, 3, 5, f); R(x + 7 - w, y - 5, 3, 5, f); disc(x + 13, y - 14 + e, 5, f); R(x + 9, y - 21 + e, 3, 3, f); R(x + 15, y - 21 + e, 3, 3, f); R(x + 14, y - 15 + e, 2, 2, C.warn); line(x - 12, y - 11, x - 17, y - 20 + Math.round(Math.sin(NOW * 4) * 2), f, 2);
+}
+const HOT = { chain: [206, 40, 28, 66], cat: [98, 150, 40, 32], coin: [104, 160, 30, 22], lid: [160, 150, 52, 46], slot: [236, 118, 50, 104], pic: [28, 62, 46, 48], moon: [78, 34, 40, 34], bottles: [100, 90, 60, 36], door: [326, 66, 112, 156] };
+const dialAt = i => ({ x: 352 + i * 30, y: 122 });
+function nextHot() { if (!K.lit) return 'chain'; if (K.open > 0) return 'door'; if (K.lidOn) return 'lid'; if (K.coin === 'shown') return 'coin'; if (K.coin === 'pocket') return 'slot'; return K.reel ? 'dials' : null; }
+function updCellar(dt) {
+  K.t += dt; K.idle += dt; if (K.hint > 0) K.hint -= dt; for (const k in K.wob) if ((K.wob[k] -= dt) <= 0) delete K.wob[k];
+  if (K.lit && K.light < 1) K.light = Math.min(1, K.light + dt * 2.5); if (!K.lidOn && K.lid < 1) K.lid = Math.min(1, K.lid + dt * 2);
+  if (!K.lidOn && K.cat === 'sleep' && K.lid >= 1) { K.cat = 'wake'; K.ct = .9; }
+  if (K.cat === 'wake' && (K.ct -= dt) <= 0) { K.cat = 'jump'; K.coin = 'shown'; }
+  if (K.cat === 'jump') { K.cx += dt * 30; K.cy += dt * 80; if (K.cy >= 222) { K.cy = 222; K.cat = 'walk'; } } else if (K.cat === 'walk') { K.cx += dt * 26; if (K.cx >= 156) K.cat = 'eat'; }
+  if (K.spin > 0 && (K.spin -= dt) <= 0) K.reel = K.code; if (K.won && K.open < 1) K.open = Math.min(1, K.open + dt * .5);
+}
+function tapCellar(x, y) {
+  if (y < 30 && x > 440) { SCENE = 'menu'; return; } if (y > 236 && x > 440) { K.hint = 3; return; }
+  const hit = (k, p = 4) => { const h = HOT[k]; return x > h[0] - p && x < h[0] + h[2] + p && y > h[1] - p && y < h[1] + h[3] + p; }; K.idle = 0; K.hint = 0;
+  if (!K.lit) { if (hit('chain', 12)) { K.lit = true; K.wob.chain = .6; } else if (hit('cat')) K.wob.cat = .6; return; }
+  if (K.open >= .9 && hit('door')) { SAVE.done = true; store(); show(ENDING, () => { SCENE = 'menu'; }); return; }
+  if (!K.won) for (let i = 0; i < 3; i++) { const d = dialAt(i); if (Math.abs(x - d.x) < 15 && Math.abs(y - d.y) < 17) { K.dial[i] = (K.dial[i] + 1) % 4; K.wob['d' + i] = .25; if (K.dial.every((v, j) => v === K.code[j])) K.won = true; return; } }
+  if (K.coin === 'shown' && hit('coin')) { K.coin = 'pocket'; return; }
+  if (hit('lid', 2) && K.lidOn) { K.lidOn = false; return; }
+  if (hit('slot')) { if (K.coin === 'pocket') { K.coin = 'spent'; K.spin = .5; } K.wob.slot = .5; return; }
+  for (const k of ['cat', 'chain', 'bottles', 'pic', 'moon', 'door']) if (hit(k)) { K.wob[k] = k === 'chain' ? .6 : 1.2; return; }
+}
+function drawCellar() {
+  R(-OX, 0, VW, H, '#231d33'); for (let y = 0; y < 222; y += 14) for (let x = -112; x < W + 112; x += 28) { const o = y / 14 % 2 ? 14 : 0; R(x + o, y, 27, 13, (x * 7 + y * 13) % 5 === 0 ? '#352c4a' : '#2d2540'); }
+  R(-OX, 222, VW, 48, '#171222'); for (let x = -112; x < W + 112; x += 40) R(x, 222, 1, 48, '#251d35'); R(-OX, 222, VW, 2, '#40355a');
+  // window
+  box(80, 34, 38, 32, '#0d1428', '#57496f'); disc(99, 50, 9, '#f3ecc8'); R(94, 46, 2, 2, '#cfc59a'); R(101, 53, 3, 2, '#cfc59a'); if (K.wob.moon) { R(95, 48, 2, 1, C.ink); R(102, 48, 2, 1, C.ink); R(97, 53, 4, 1, C.ink); const b = 80 + (1.2 - K.wob.moon) * 30; R(b, 40, 2, 2, C.ink); R(b - 3, 39 + Math.round(Math.sin(NOW * 30)), 3, 1, C.ink); R(b + 2, 39 + Math.round(Math.sin(NOW * 30)), 3, 1, C.ink); } R(98, 34, 1, 32, '#57496f'); R(80, 50, 38, 1, '#57496f');
+  painting(36, 66, K.wob.pic);
+  // wine shelf
+  R(100, 124, 60, 3, '#6b3a22'); for (let i = 0; i < 6; i++) { const w = K.wob.bottles ? Math.round(Math.sin(NOW * 20 + i * 1.3) * 1.5) : 0, c = ['#2f5a3a', '#6b1f33', '#2f5a3a', '#7a5a1f', '#6b1f33', '#2f5a3a'][i]; R(103 + i * 10 + w, 102, 3, 8, c); R(101 + i * 10 + w, 108, 7, 16, c); R(102 + i * 10 + w, 113, 5, 6, C.cream); }
+  // barrel and cat
+  box(98, 180, 40, 42, '#7a4a2a', '#3d2212'); R(98, 188, 40, 3, '#9aa0a8'); R(98, 210, 40, 3, '#9aa0a8'); for (let i = 1; i < 5; i++) R(98 + i * 8, 181, 1, 40, '#5d351b');
+  if (K.coin === 'shown') { const b = Math.round(Math.abs(Math.sin(NOW * 4)) * 2); disc(118, 173 - b, 5, C.brassD); disc(118, 173 - b, 4, C.warn); }
+  // trolley
+  R(162, 194, 48, 3, C.brass); R(162, 212, 48, 2, C.brassD); R(164, 194, 2, 26, C.brassD); R(206, 194, 2, 26, C.brassD); disc(165, 220, 2, C.ink); disc(207, 220, 2, C.ink);
+  tub(186, 193, K.cat === 'eat' ? [0] : [0, 4, 3], 1); const ly = 193 - Math.round(K.lid * 26); if (K.lid < 1 || K.lidOn) { alpha(1 - K.lid * .9); for (let i = 0; i < 22; i++) { const w = Math.sqrt(1 - Math.pow((21 - i) / 22, 2)) * 17 + 1; R(186 - w, ly - 22 + i, w * 2, 1, i < 6 ? '#e8edf2' : '#aab3bd'); } disc(186, ly - 24, 2, C.brass); alpha(1); }
+  cat(K.cx, K.cy, { sleep: 'sleep', wake: 'sit', jump: 'sit', walk: 'walk', eat: 'eat' }[K.cat]);
+  if (K.wob.cat) heart(K.cx + 8, K.cy - 30 - (1.2 - K.wob.cat) * 10, 1); else if (K.cat === 'sleep') { const t = (NOW * .5) % 1; alpha(1 - t); T('z', K.cx + 16 + t * 6, K.cy - 14 - t * 14, 9 + t * 4, '#cfc4e8', 'center'); alpha(1); }
+  let later = null;
+  // lockers: the coin opens one, and the card inside shows the door code
+  const sx = 238 + (K.wob.slot ? Math.round(Math.sin(NOW * 40)) : 0), opened = K.coin === 'spent' && K.spin <= 0; box(sx, 122, 48, 100, '#59626c', C.ink);
+  for (let i = 0; i < 6; i++) { const lx = sx + 3 + i % 2 * 22, ly = 126 + (i >> 1) * 32, me = i === 2; if (me && opened) { R(lx, ly, 20, 28, '#0d0d10'); later = [lx, ly]; } else { box(lx, ly, 20, 28, '#8d959d', '#3d444c'); R(lx + 3, ly + 4, 14, 1, '#aab3bd'); R(lx + 3, ly + 7, 14, 1, '#aab3bd'); disc(lx + 15, ly + 17, 1, '#3d444c'); if (me) { R(lx + 4, ly + 13, 6, 9, C.brass); R(lx + 6, ly + 15, 2, 5, K.wob.slot && K.coin !== 'spent' && Math.sin(NOW * 20) > 0 ? C.red : C.ink); } } }
+  if (later) { box(sx + 3, later[1] + 6, 42, 17, C.cream, C.ink); for (let j = 0; j < 3; j++) suit(K.code[j], sx + 11.5 + j * 12.5, later[1] + 14.5, 1, suitCol(K.code[j])); }
+  // door
+  const o = K.open; box(326, 66, 112, 156, '#4a3f63', '#120d1c'); R(334, 74, 96, 148, '#120a08');
+  if (o > 0) { R(334, 74, 96, 148, '#4a2414'); R(334, 74, 96, 148, 'rgba(255,190,90,.25)'); R(362, 186, 40, 4, C.cream); R(366, 190, 3, 32, C.cream); R(396, 190, 3, 32, C.cream); R(381, 174, 3, 12, '#fff'); disc(382, 170 + Math.round(Math.sin(NOW * 9) * .6), 2, C.warn); for (let i = 0; i < 5; i++) tub(364 + i * 9, 186, [], 1); }
+  const dw = Math.round(96 * (1 - o * .86)); g.save(); g.beginPath(); g.rect(334, 74, dw, 148); g.clip(); g.translate(-Math.round(96 * o * .86) + (K.wob.door ? Math.round(Math.sin(NOW * 40)) : 0), 0);
+  R(334, 74, 96, 148, '#6e3b20'); for (let i = 0; i < 6; i++) R(334 + i * 16, 74, 1, 148, '#4a2512'); R(334, 86, 96, 5, '#8d959d'); R(334, 200, 96, 5, '#8d959d'); box(338, 102, 88, 40, '#2a2430', C.brass);
+  for (let i = 0; i < 3; i++) { const d = dialAt(i), w = K.wob['d' + i] ? 1 : 0; box(d.x - 11, d.y - 13 - w, 22, 26, C.cream, K.won ? C.good : C.ink); suit(K.dial[i], d.x, d.y - w, 2, suitCol(K.dial[i])); } disc(416, 160, 5, C.brass); disc(416, 160, 3, C.brassD); g.restore();
+  // lamp
+  const sw = K.wob.chain ? Math.round(Math.sin(NOW * 14) * 3) : 0; R(219, 0, 2, 26, C.ink); for (let i = 0; i < 12; i++) R(212 - i + 1, 26 + i, 16 + i * 2 - 2, 1, i < 3 ? '#4f8a6a' : '#2f6a4c'); R(214, 38, 12, 3, K.lit ? '#fff6c8' : '#6a6450'); for (let i = 0; i < 12; i++) R(231 - 12 + sw * i / 12, 42 + i * 4, 2, 2, C.brass); disc(220 + sw, 92, 3, C.red);
+  if (K.lit) { alpha(.05 * K.light); for (let i = 0; i < 6; i++) { const w = 60 + i * 34; g.beginPath(); g.moveTo(212, 40); g.lineTo(228, 40); g.lineTo(220 + w, 270); g.lineTo(220 - w, 270); g.fillStyle = '#ffe9a0'; g.fill(); } alpha(1); }
+  if (K.light < 1) { flush(); alpha(.86 * (1 - K.light)); R(-OX, 0, VW, 270, '#07050d'); alpha(1 - K.light); disc(220, 92, 5, '#7a1a28'); disc(220, 92, 3, '#ff5a70'); alpha(1); }
+  if (K.coin === 'pocket') { box(4, 238, 28, 28, C.ink, C.brass); disc(18, 252, 6, C.brassD); disc(18, 252, 5, C.warn); }
+  const h = nextHot(); if (h && (K.hint > 0 || K.idle > 40)) { const r = h === 'dials' ? [340, 104, 84, 36] : HOT[h], on = Math.sin(NOW * 8) > 0 ? C.warn : '#fff'; for (const [a, b, dx, dy] of [[r[0], r[1], 1, 1], [r[0] + r[2], r[1], -1, 1], [r[0], r[1] + r[3], 1, -1], [r[0] + r[2], r[1] + r[3], -1, -1]]) { R(dx > 0 ? a : a - 8, b, 8, 2, on); R(a, dy > 0 ? b : b - 8, 2, 8, on); } }
+  box(448, 2, 28, 20, '#3a2430', '#6b4a55'); line(457, 7, 466, 16, C.cream, 2); line(466, 7, 457, 16, C.cream, 2); box(450, 244, 24, 22, '#3a2430', '#6b4a55'); T('?', 462, 255.5, 13, C.warn, 'center');
+}
+/* ---------- input ---------- */
+const inR = (x, y, r, p) => x >= r.x - p && x <= r.x + r.w + p && y >= r.y - p && y <= r.y + r.h + p;
+function targetAt(x, y) {
+  for (const k of ['cups', 'trash', 'freezer']) if (inR(x, y, L[k], 4)) return { k };
+  for (let i = 0; i < G.nChill; i++) if (inR(x, y, L.chill[i], 3)) return { k: 'chill', i };
+  if (G.D.seal && inR(x, y, L.seal, 3)) return { k: 'seal' };
+  if (G.D.music && inR(x, y, L.music, 3)) return { k: 'music' };
+  for (let i = 0; i < G.nf; i++) if (inR(x, y, L.pan[i], 1)) return { k: 'pan', i };
+  for (let i = 0; i < 2; i++) if (Math.abs(x - L.spots[i].cx) < 28 && y > 108 && y < 238) return { k: 'spot', i };
+  return null;
+}
+function tapMode(x, y) { if (y < 183 || y > 205) return false; const m = x >= 148 && x <= 238 ? 'relaxed' : x >= 242 && x <= 332 ? 'normal' : null; if (m) { MODE = m; if (SAVE) { SAVE.mode = m; store(); } } return !!m; }
+function goNight(d) { mkDay(d); if (d) SCENE = 'shop'; else begin(0); }
+function tap(x, y) {
+  const btn = y >= 208 && y <= 243;
+  if (SCENE === 'cellar') return tapCellar(x, y);
+  if (SCENE === 'menu') {
+    if (tapMode(x, y)) return;
+    if (x < 88 && y > 238) return startTut(() => { SCENE = 'menu'; });
+    if (SAVE) for (let i = 0; i < 6; i++) if (inR(x, y, cardAt(i), 2)) { if (i === 5) { if (SAVE.cellar) openCellar(); } else if (SAVE.day >= i) { confirmNew = false; SAVE.cur = i; SAVE.one = i < SAVE.day || SAVE.cellar; store(); goNight(i); } return; }
+    if (!btn) return;
+    if (!SAVE) { if (x > 176 && x < 304) { fresh(); begin(0); } return; }
+    if (x > 108 && x < 236) { confirmNew = false; SAVE.one = false; if (SAVE.cellar && !SAVE.done) show(CELLAR, openCellar); else goNight(SAVE.done ? 0 : SAVE.cur); }
+    else if (x > 244 && x < 372) { if (confirmNew) { confirmNew = false; fresh(); begin(0); } else confirmNew = true; }
+    return;
+  }
+  if (SCENE === 'pages') { if (btn) { DEMO0 = NOW; if (PG < PAGES.length - 1) PG++; else AFTER(); } return; }
+  if (SCENE === 'shop') {
+    if (y > 211 && y < 246 && x > 166 && x < 314) return begin(G.d);
+    UPS.forEach((u, i) => { const l = SAVE.up[u.k] | 0; if (G.d >= (u.from || 0) && inR(x, y, itemAt(i), 0) && l < u.lv.length && SAVE.bank >= u.lv[l][0]) { SAVE.bank -= u.lv[l][0]; SAVE.up[u.k] = l + 1; store(); mkDay(G.d); } }); return;
+  }
+  if (SCENE === 'results') {
+    if (!G.pass && tapMode(x, y)) return; if (!btn) return; if (x >= 240) { SCENE = 'menu'; return; }
+    if (!G.pass) { mkDay(G.d); SCENE = 'day'; } else if (G.d === LAST && !SAVE.done) show(CELLAR, openCellar); else if (G.one || G.d === LAST) SCENE = 'menu'; else goNight(G.d + 1); return;
+  }
+  if (G.tut && !G.paused) return tutTap(x, y);
+  if (G.paused) { if (btn) { if (x >= 240) SCENE = 'menu'; G.paused = false; } return; }
+  if (y < 28 && x > 440) { G.paused = true; return; }
+  if (G.picker) { G.picker = false; for (let i = 0; i < G.nf; i++) if (inR(x, y, pickAt(i), 2)) { G.q.push({ k: 'freezer', f: i }); return; } if (x > 224 && y > 68 && y < 142) return; }
+  const P = G.P; if (Math.abs(x - P.x) < 12 && y > 72 && y < 136 && (P.act || G.q.length)) { G.q = []; if (P.act && P.act.st === 'walk') P.act = null; fx(P.x, P.y - 50, 'Cancelled', C.cream); return; }
+  const t = targetAt(x, y);
+  if (t && t.k === 'freezer' && G.fz.st === 'idle' && !G.q.some(a => a.k === 'freezer' && a.f != null) && !(P.act && P.act.a.k === 'freezer' && P.act.a.f != null)) { G.picker = true; return; }
+  const a = t || (y >= 88 && y <= 140 ? { k: 'walk', x: Math.max(16, Math.min(464, Math.round(x))) } : null);
+  if (a) { if (G.q.length >= QMAX) fail('Queue full'); else G.q.push(a); }
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); tap((e.clientX - r.left) / r.width * VW - OX, (e.clientY - r.top) / r.height * H); });
+['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'wheel'].forEach(t => document.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+const unscroll = () => { const d = document.scrollingElement; if (scrollX || scrollY) scrollTo(0, 0); if (d) d.scrollTop = d.scrollLeft = 0; };
+addEventListener('scroll', unscroll, true); setInterval(unscroll, 500);
+document.addEventListener('visibilitychange', () => { if (document.hidden && SCENE === 'day') G.paused = true; });
+SAVE = load(); if (SAVE && MODES[SAVE.mode]) MODE = SAVE.mode; mkDay(0);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; NOW = now / 1000;
+  if (innerWidth >= innerHeight) { if (SCENE === 'day' && !G.paused) update(dt); else if (SCENE === 'cellar') updCellar(dt); }
+  try { draw(); } catch (err) { window.__err = String(err.stack); console.error(err); } requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}

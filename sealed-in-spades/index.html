@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sealed in Spades</title>
+<meta name="claude:search" content="A pixel art time management game set in a casino hotel full of secret agents, similar to Diner Dash. You run a gelato counter: churn and chill batches, scoop tubs to match each customer's order, seal takeaways and remember face-down orders. Chapter 1 has five nights, an upgrade shop and a wordless cellar puzzle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="In Spades">
+<meta name="theme-color" content="#0c0c0d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet">
+<style>
+html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:#0c0c0d;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
+canvas{display:block;image-rendering:pixelated;touch-action:none}
+#rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#0c0c0d;color:#f2ede3;font:26px "Jersey 15",system-ui,sans-serif;text-align:center;padding:24px}
+#rot b{font-size:56px;line-height:1;color:#c9343c}
+@media (orientation:portrait){#rot{display:flex}}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="480" height="270"></canvas></div>
+<div id="rot"><b>&#9824;</b>Turn your phone sideways to play.</div>
+<script>(function(){var s=document.createElement('script');s.src='game.js?t='+Date.now();document.body.appendChild(s)})()</script>
+</body>
+</html>
