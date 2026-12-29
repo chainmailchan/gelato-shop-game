@@ -1,6 +1,6 @@
 # Sealed in Spades
 
-A second, separate time management game: a gelato counter in a casino hotel full of secret agents. Chapter 1.
+A second, separate time management game: a gelato counter in a casino hotel full of secret agents. Chapters 1 and 2.
 
 - Lives entirely in this folder and shares nothing with the Gelateria game in the repository root.
 - Served by GitHub Pages at `/gelato-shop-game/sealed-in-spades/`.
