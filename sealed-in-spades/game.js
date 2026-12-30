@@ -2,7 +2,7 @@
 /* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades), 2 (Clubs), 3 (Hearts) and 4 (Diamonds). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v10', KEY = 'sealed_in_spades_v1';
+const VER = 'v11', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -66,12 +66,12 @@ const FL = [
   { n: 'Chrysanthemum', r: '3', s: 2, c: '#f0c93a', d: '#c49a1a', t: '#0c0c0d' },
   { n: 'Earl Grey Marteani', r: '', s: 2, c: '#b9aed6', d: '#8a7eb0', t: '#0c0c0d' },
   { n: 'Mandarin Orange', r: 'A', s: 3, c: '#ee7a1c', d: '#b85608', t: '#fff' }, // a sorbetto: the ace of diamonds
-  { n: 'Mango', r: 'A', s: 1, c: '#f7b52e', d: '#c98a10', t: '#0c0c0d' },
-  { n: 'Lemon', r: '2', s: 1, c: '#f3ee8c', d: '#c9c35a', t: '#0c0c0d' },
-  { n: 'Pear', r: '3', s: 1, c: '#b9cf7a', d: '#8aa24e', t: '#0c0c0d' },
+  { n: 'Mango', r: 'A', s: 1, c: '#f7b52e', d: '#c98a10', t: '#0c0c0d' }, // not used: mango is a sorbetto only (id 16)
+  { n: 'Lemon', r: 'A', s: 1, c: '#f3ee8c', d: '#c9c35a', t: '#0c0c0d' },
+  { n: 'Pear', r: '2', s: 1, c: '#b9cf7a', d: '#8aa24e', t: '#0c0c0d' },
   { n: 'Pina Colada', r: '', s: 1, c: '#fbf5dc', d: '#d6cda8', t: '#0c0c0d' },
   { n: 'Tiramisu', tira: 1, c: '#6b4226', d: '#3f2616', t: '#fff' },
-  { n: 'Mango Sorbetto', r: '2', s: 3, c: '#ffc94a', d: '#d39a1c', t: '#0c0c0d' },
+  { n: 'Mango', r: '2', s: 3, c: '#ffc94a', d: '#d39a1c', t: '#0c0c0d' },
   { n: 'Red Dates & Longan', r: '3', s: 3, c: '#a8473a', d: '#742a22', t: '#fff' },
   { n: 'Espresso Martini', r: '', s: 3, c: '#5a3a28', d: '#38221a', t: '#fff' }]; // not a gelato: a tray of portions that sits in the display
 const TIRA = 15, TMAX = 6;
@@ -98,13 +98,13 @@ const DAYS = [
   { fl: [0, 2, 5, 6, 7, 8], taste: .2, guests: [], gap: .92, music: 1, seal: .2, secret: .2, set: .2, coll: .3 },
   { fl: [0, 5, 6, 7, 8, 9], nw: 9, taste: .2, guests: ['sage', 'clover'], gap: .9, music: 1, seal: .2, secret: .2, set: .2, coll: .25 },
   // chapter 3: tiramisu (TIRA) takes the last place in the display from night 12
-  { fl: [0, 2, 6, 7, 9, 11], nw: 11, taste: .2, guests: [], gap: .92, music: 1, seal: .2, secret: .2, set: .2, coll: .2 },
-  { fl: [0, 6, 7, 9, 11, TIRA], taste: .2, guests: [], gap: .92, music: 1, seal: .2, secret: .15, set: .2, coll: .2, tira: .35 },
-  { fl: [0, 6, 9, 11, 12, TIRA], nw: 12, taste: .2, guests: ['valentine'], gap: .9, music: 1, seal: .2, secret: .15, set: .2, coll: .2, tira: .3 },
-  { fl: [0, 9, 11, 12, 13, TIRA], nw: 13, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .3, copy: .3 },
-  { fl: [0, 9, 11, 13, 14, TIRA], nw: 14, taste: .15, guests: ['valentine', 'rose'], gap: .88, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .3, copy: .25 },
-  // chapter 4: sorbetti are diamonds. The two mangoes never share a display.
-  { fl: [0, 9, 11, 14, 10, TIRA], nw: 10, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .25, copy: .2 },
+  { fl: [0, 2, 6, 7, 9, 12], nw: 12, taste: .2, guests: [], gap: .92, music: 1, seal: .2, secret: .2, set: .2, coll: .2 },
+  { fl: [0, 6, 7, 9, 12, TIRA], taste: .2, guests: [], gap: .92, music: 1, seal: .2, secret: .15, set: .2, coll: .2, tira: .35 },
+  { fl: [0, 6, 9, 12, 13, TIRA], nw: 13, taste: .2, guests: ['valentine'], gap: .9, music: 1, seal: .2, secret: .15, set: .2, coll: .2, tira: .3 },
+  { fl: [0, 5, 9, 12, 13, TIRA], taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .3, copy: .3 },
+  { fl: [0, 9, 12, 13, 14, TIRA], nw: 14, taste: .15, guests: ['valentine', 'rose'], gap: .88, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .3, copy: .25 },
+  // chapter 4: sorbetti are diamonds. Old Fashioned and Mandarin Orange look alike, so they never share a display.
+  { fl: [0, 9, 12, 14, 10, TIRA], nw: 10, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .25, copy: .2 },
   { fl: [0, 9, 14, 10, 16, TIRA], nw: 16, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .15, coll: .15, tira: .25, copy: .2, rush: .3 },
   { fl: [0, 9, 13, 10, 17, TIRA], nw: 17, taste: .15, guests: ['sterling'], gap: .88, music: 1, seal: .15, secret: .15, set: .15, coll: .15, tira: .25, copy: .2, rush: .25 },
   { fl: [0, 9, 14, 10, 17, TIRA], taste: .15, guests: [], gap: .88, music: 1, seal: .15, secret: .1, set: .1, coll: .15, tira: .25, copy: .15, rush: .2, four: .3 },
@@ -144,17 +144,17 @@ const STORY = [
   ['The stranger came back after closing. "Churned, not stirred," the stranger said again, more slowly, as if that helped. This time you were sure it meant a martini. You only had tea, so you made an Earl Grey Marteani gelato: a cocktail flavour made with Earl Grey tea.',
     'Professor Sage and Miss Clover will both visit. The Spades are watching the Clubs. The Clubs are watching the Spades. Everybody is holding a small tub.'],
   ['The tea room changed nothing either. But a new crowd has arrived, dressed in red. They sigh a great deal. They are the Hearts, and every one of them is in love with somebody from another agency.',
-    'For them you add Mango, the Ace of Hearts. Hearts are printed in red, so they are easy to spot.'],
+    'For them you add Lemon, the Ace of Hearts. Hearts are printed in red, so they are easy to spot.'],
   ['You now sell tiramisu, and you have added three words to your sign: PICK ME UP. It is what "tiramisu" means. By midnight, four agents had asked where and when you wished to be picked up.',
     'The tiramisu takes the last place in the display.'],
-  ['Lemon joins the display. A Heart bought a tub, wrote a name on the lid, and left it on the shelf for a Club. The Club has not collected it. The Heart has been watching the shelf for two hours.',
+  ['Pear joins the display. A Heart bought a tub, wrote a name on the lid, and left it on the shelf for a Club. The Club has not collected it. The Heart has been watching the shelf for two hours.',
     'Captain Valentine is expected tonight. He has fallen in love eleven times this week. It is Tuesday.'],
-  ['Pear joins the display. There is also a new habit. A Heart reaches the counter, looks at the guest standing next to them, and says: "I will have what they are having." They believe this is subtle.'],
+  ['There is a new habit. A Heart reaches the counter, looks at the guest standing next to them, and says: "I will have what they are having." They believe this is subtle.'],
   ['The stranger came back. "Churned. Not. Stirred." You tried again. Something with a little umbrella, you thought, and made a Pina Colada gelato: a cocktail flavour of pineapple and coconut.',
     'Captain Valentine and Madame Rose will both visit. They are in love with each other, and each is certain the other has not noticed.'],
   ['The roof garden changed nothing. But summer has arrived, and with it the Diamonds, dressed in white. They are quick, cheerful and very direct. One of them looked at your counter and said, "Oh, good. Gelato." Nobody has ever said that to you before.',
     'For them you add sorbetto. Mandarin Orange is the Ace of Diamonds. Diamonds are printed in red, like hearts.'],
-  ['Mango Sorbetto joins the display. The Diamonds do not whisper, wear dark glasses or leave notes. They simply order.',
+  ['Mango sorbetto joins the display. The Diamonds do not whisper, wear dark glasses or leave notes. They simply order.',
     'Some of them are in a great hurry. The hotel\'s summer gala is this week, and the Diamonds are organising it.'],
   ['Red Dates and Longan sorbetto joins the display. The other agencies have noticed that the Diamonds are not afraid of you. They have decided the Diamonds must know something. The Diamonds do. They know it is gelato.',
     'Miss Sterling is expected tonight. She has told everyone the truth about your counter. Nobody believed her.'],
@@ -175,13 +175,13 @@ const TIPS = [
   [[{ h: 'New tonight: Chrysanthemum' }, 'Chrysanthemum, the 3 of clubs, joins the display. Its pan starts low.', 'Professor Sage wants two tastes, then three scoops. Nothing else is new tonight.']],
   [[{ h: 'New tonight: collections' }, 'Some customers order, leave, and come back. Their order waits on a ticket above the Shelf.', 'Make the tub and tap the Shelf to leave it there. When they return, tap the Shelf, then the customer. A collection pays $2 extra.', { demo: 'collect' }]],
   [[{ h: 'New tonight: Earl Grey Marteani' }, 'Your second cocktail flavour joins the display, marked with a small glass and a club. Its pan starts low.', 'Professor Sage and Miss Clover each want tastes, then three scoops. Start your batches early.']],
-  [[{ h: 'New tonight: hearts' }, 'Mango joins the display as the Ace of Hearts. Its pan starts low.', 'Hearts are the fruit flavours. Their suit is printed in red, so an ace of hearts is easy to tell from the other aces.']],
+  [[{ h: 'New tonight: hearts' }, 'Lemon joins the display as the Ace of Hearts. Its pan starts low.', 'Hearts are the fruit flavours. Their suit is printed in red, so an ace of hearts is easy to tell from the other aces.']],
   [[{ h: 'New tonight: tiramisu' }, 'Some customers want a portion of tiramisu, with a tub or on its own. With empty hands, tap the Tiramisu tray, then the customer. A portion pays $4.', 'When the tray is empty, tap it to make a new one. It takes a few seconds to set.']],
-  [[{ h: 'New tonight: Lemon' }, 'Lemon, the 2 of hearts, joins the display. Its pan starts low.', 'Captain Valentine wants two tastes, then three scoops. Nothing else is new tonight.']],
-  [[{ h: 'New tonight: the same, please' }, 'Pear, the 3 of hearts, joins the display. Its pan starts low.', 'A customer whose bubble shows a heart and an arrow wants the same order as the guest next to them. Make that order twice. It pays $2 extra.', 'If the other guest leaves first, the bubble shows the order itself.']],
+  [[{ h: 'New tonight: Pear' }, 'Pear, the 2 of hearts, joins the display. Its pan starts low.', 'Captain Valentine wants two tastes, then three scoops. Nothing else is new tonight.']],
+  [[{ h: 'New tonight: the same, please' }, 'A customer whose bubble shows a heart and an arrow wants the same order as the guest next to them. Make that order twice. It pays $2 extra.', 'If the other guest leaves first, the bubble shows the order itself.']],
   [[{ h: 'New tonight: Pina Colada' }, 'Your third cocktail flavour joins the display, marked with a small glass and a red heart. Its pan starts low.', 'Captain Valentine and Madame Rose each want tastes, then three scoops. Start your batches early.']],
   [[{ h: 'New tonight: diamonds' }, 'Mandarin Orange sorbetto joins the display as the Ace of Diamonds. Its pan starts low.', 'Diamonds are the sorbetti. Their suit is printed in red, like hearts, so check the shape as well as the colour.']],
-  [[{ h: 'New tonight: in a hurry' }, 'Mango Sorbetto, the 2 of diamonds, joins the display. Its pan starts low.', 'A customer marked "in a hurry" loses hearts faster than the others. Serve them first. They pay $3 extra.']],
+  [[{ h: 'New tonight: in a hurry' }, 'Mango sorbetto, the 2 of diamonds, joins the display. Its pan starts low.', 'A customer marked "in a hurry" loses hearts faster than the others. Serve them first. They pay $3 extra.']],
   [[{ h: 'New tonight: Red Dates and Longan' }, 'Red Dates and Longan sorbetto, the 3 of diamonds, joins the display. Its pan starts low.', 'Miss Sterling wants two tastes, then three scoops. Nothing else is new tonight.']],
   [[{ h: 'New tonight: Four Suits' }, 'A Four Suits order is four small tubs: one spade, one club, one heart and one diamond. Tap Sets, then the four flavours shown, then the customer. It pays $5 extra.', 'Tonight the Sets tray holds four tubs. Three of a Kind orders still take three.']],
   [[{ h: 'New tonight: Espresso Martini' }, 'Your fourth cocktail flavour joins the display, marked with a small glass and a red diamond. Its pan starts low.', 'Miss Sterling and the stranger each want tastes, then three scoops. Start your batches early.']]];
