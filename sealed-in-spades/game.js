@@ -2,7 +2,7 @@
 /* In Spades (first released as "Sealed in Spades"): a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades), 2 (Clubs), 3 (Hearts) and 4 (Diamonds). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v12', KEY = 'sealed_in_spades_v1';
+const VER = 'v13', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -107,8 +107,9 @@ const DAYS = [
   { fl: [0, 9, 12, 14, 10, TIRA], nw: 10, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .2, coll: .2, tira: .25, copy: .2 },
   { fl: [0, 9, 14, 10, 16, TIRA], nw: 16, taste: .15, guests: [], gap: .9, music: 1, seal: .15, secret: .15, set: .15, coll: .15, tira: .25, copy: .2, rush: .3 },
   { fl: [0, 9, 13, 10, 17, TIRA], nw: 17, taste: .15, guests: ['sterling'], gap: .88, music: 1, seal: .15, secret: .15, set: .15, coll: .15, tira: .25, copy: .2, rush: .25 },
-  { fl: [0, 9, 14, 10, 17, TIRA], taste: .15, guests: [], gap: .88, music: 1, seal: .15, secret: .1, set: .1, coll: .15, tira: .25, copy: .15, rush: .2, four: .3 },
-  { fl: [5, 9, 14, 18, 17, TIRA], nw: 18, taste: .15, guests: ['sterling', 'joker'], gap: .86, music: 1, seal: .15, secret: .1, set: .1, coll: .15, tira: .25, copy: .15, rush: .2, four: .25 }];
+  // no tiramisu on the last two nights: six pans give Four Suits four combinations
+  { fl: [0, 3, 9, 14, 10, 17], taste: .15, guests: [], gap: .88, music: 1, seal: .15, secret: .1, set: .1, coll: .15, copy: .15, rush: .2, four: .3 },
+  { fl: [5, 3, 9, 14, 18, 17], nw: 18, taste: .15, guests: ['sterling', 'joker'], gap: .86, music: 1, seal: .15, secret: .1, set: .1, coll: .15, copy: .15, rush: .2, four: .25 }];
 const CHS = [{ flag: 'cellar', done: 'done', suit: 0, n: 'the cellar' }, { flag: 'tea', done: 'done2', suit: 2, n: 'the tea room' }, { flag: 'garden', done: 'done3', suit: 1, n: 'the garden' }, { flag: 'pent', done: 'done4', suit: 3, n: 'the penthouse' }];
 const UPS = [
   { k: 'chill2', n: 'Second chiller', lv: [[80, 'Chill two trays at once']] },
@@ -158,7 +159,8 @@ const STORY = [
     'Some of them are in a great hurry. The hotel\'s summer gala is this week, and the Diamonds are organising it.'],
   ['Red Dates and Longan sorbetto joins the display. The other agencies have noticed that the Diamonds are not afraid of you. They have decided the Diamonds must know something. The Diamonds do. They know it is gelato.',
     'Miss Sterling is expected tonight. She has told everyone the truth about your counter. Nobody believed her.'],
-  ['The gala is tomorrow. Tonight, to be diplomatic, guests are ordering one small tub from each suit. They call it Four Suits.'],
+  ['The gala is tomorrow. Tonight, to be diplomatic, guests are ordering one small tub from each suit. They call it Four Suits.',
+    'The gala committee has bought every tray of tiramisu you can make. Pistachio takes its place in the display, so there are two spades and two diamonds to choose from.'],
   ['Gala night. The stranger is back. "Churned. Not. Stirred." This time you are ready: an Espresso Martini sorbetto, a cocktail flavour made with coffee. All four of your cocktail flavours are in the display, one for each suit.',
     'Miss Sterling will visit, and so will the stranger. Every agency is in the lobby tonight. Nobody is betting.']];
 const TIPS = [
@@ -183,7 +185,7 @@ const TIPS = [
   [[{ h: 'New tonight: diamonds' }, 'Mandarin Orange sorbetto joins the display as the Ace of Diamonds. Its pan starts low.', 'Diamonds are the sorbetti. Their suit is printed in red, like hearts, so check the shape as well as the colour.']],
   [[{ h: 'New tonight: in a hurry' }, 'Mango sorbetto, the 2 of diamonds, joins the display. Its pan starts low.', 'A customer marked "in a hurry" loses hearts faster than the others. Serve them first. They pay $3 extra.']],
   [[{ h: 'New tonight: Red Dates and Longan' }, 'Red Dates and Longan sorbetto, the 3 of diamonds, joins the display. Its pan starts low.', 'Miss Sterling wants two tastes, then three scoops. Nothing else is new tonight.']],
-  [[{ h: 'New tonight: Four Suits' }, 'A Four Suits order is four small tubs: one spade, one club, one heart and one diamond. Tap Sets, then the four flavours shown, then the customer. It pays $5 extra.', 'Tonight the Sets tray holds four tubs. Three of a Kind orders still take three.']],
+  [[{ h: 'New tonight: Four Suits' }, 'A Four Suits order is four small tubs: one spade, one club, one heart and one diamond. Tap Sets, then the four flavours shown, then the customer. It pays $5 extra.', 'Tonight the Sets tray holds four tubs. Three of a Kind orders still take three.', 'There are two spades and two diamonds in the display, so read each Four Suits order. No tiramisu tonight.']],
   [[{ h: 'New tonight: Espresso Martini' }, 'Your fourth cocktail flavour joins the display, marked with a small glass and a red diamond. Its pan starts low.', 'Miss Sterling and the stranger each want tastes, then three scoops. Start your batches early.']]];
 const CHAT4 = ['It is gelato. I keep telling them. They keep taking notes.', 'No code word. I would just like a sorbetto, please.', 'The gala needs four hundred chairs. I have found nine.', 'Lovely evening. Lovely counter. That is the whole message.', 'The man behind the palm tree is not hiding very well.', 'Mandarin Orange. I mean the flavour. Only the flavour.', 'Everyone here is so serious. Have they tried the mango?', 'I asked a Spade the time. He asked who sent me.'];
 const CHAT3 = ['Do not tell the Club in the green tie that I asked about him.', 'I am not in love. I am gathering intelligence. Constantly.', 'Pick me up at eight, your sign says. I shall be ready.', 'She saluted the seal. I have never felt so alive.', 'Is the lemon for me? Say nothing. I know.', 'My heart is a secret. Everybody has been briefed.', 'One portion of tiramisu. Two spoons. Do not ask.', 'I wrote him a letter in invisible ink. He has not replied.'];
@@ -463,14 +465,14 @@ const TUT5 = [
 const TUT6 = [
   { say: 'This customer wants Four Suits: four small tubs, one flavour from each suit.', done: () => !!tutC() },
   { say: 'Tap Sets. Tonight the tray holds four small tubs.', ex: () => ({ k: 'set' }), done: () => tutH(0) },
-  { say: 'Tap the spade on the order.', ex: () => ({ k: 'pan', i: 0 }), done: () => tutH(1) },
-  { say: 'Now the club.', ex: () => ({ k: 'pan', i: 1 }), done: () => tutH(2) },
-  { say: 'Now the heart.', ex: () => ({ k: 'pan', i: 2 }), done: () => tutH(3) },
-  { say: 'And the diamond.', ex: () => ({ k: 'pan', i: 3 }), done: () => tutH(4) },
+  { say: 'Tap the spade on the order. There are two spades tonight, so check the rank.', ex: () => ({ k: 'pan', i: 0 }), done: () => tutH(1) },
+  { say: 'Now the club.', ex: () => ({ k: 'pan', i: 2 }), done: () => tutH(2) },
+  { say: 'Now the heart.', ex: () => ({ k: 'pan', i: 3 }), done: () => tutH(3) },
+  { say: 'And the diamond.', ex: () => ({ k: 'pan', i: 4 }), done: () => tutH(4) },
   { say: 'Tap the customer to hand over the set.', ex: () => { const c = tutC(); return c && { k: 'spot', i: c.spot }; }, done: () => G.served > 0 },
   { say: 'Four Suits pays $5 extra, and the four flavours can be scooped in any order. Tap anywhere to continue.' }];
 const GUIDED = { 1: 'tut2', 6: 'tut3', 8: 'tut4', 11: 'tut5', 18: 'tut6' };
-const TUTS = { tut: { d: 0, s: TUT, pan: [6, 2], c: { order: [0, 1] } }, tut2: { d: 1, s: TUT2, c: { order: [2], sl: 1, sf: 2 } }, tut3: { d: 6, s: TUT3, c: { order: [0, 4, 5], set: true } }, tut4: { d: 8, s: TUT4, c: { order: [0, 3], coll: 1 } }, tut5: { d: 11, s: TUT5, c: { order: [0], tira: true } }, tut6: { d: 18, s: TUT6, c: { order: [0, 1, 2, 3], set: true, four: true } } };
+const TUTS = { tut: { d: 0, s: TUT, pan: [6, 2], c: { order: [0, 1] } }, tut2: { d: 1, s: TUT2, c: { order: [2], sl: 1, sf: 2 } }, tut3: { d: 6, s: TUT3, c: { order: [0, 4, 5], set: true } }, tut4: { d: 8, s: TUT4, c: { order: [0, 3], coll: 1 } }, tut5: { d: 11, s: TUT5, c: { order: [0], tira: true } }, tut6: { d: 18, s: TUT6, c: { order: [0, 2, 3, 4], set: true, four: true } } };
 function startTut(after, flag = 'tut') {
   const t = TUTS[flag]; mkDay(t.d); G.phase = 'tut'; G.drain = 0; G.pan = t.pan || G.pan.map(() => 6); G.newN = 9; G.tut = { i: 0, after, s: t.s, flag }; SCENE = 'day'; spawn();
   const c = G.cust[0]; c.look.shades = 0; Object.assign(c, { sl: 0, seal: false, secret: false, set: false, coll: 0, copy: false, tira: false, rush: false, four: false, x: 120 }, t.c);
@@ -752,7 +754,7 @@ function draw() {
   drawBack(); flush(); drawPlayer(); flush(); drawFront(); flush();
   const cs = [...G.cust].sort((a, b) => a.y - b.y); cs.forEach(c => person(c.x, c.y, c.look, c.dir, c.mv ? c.bob : 0, { angry: c.p < 1.5 })); cs.forEach(drawBubble); flush(); cs.forEach(c => { if (c.say && c.sayT > 0) speech(c); });
   drawBadges(); G.fx.forEach(f => { alpha(Math.min(1, f.t / f.m * 2)); T(f.s, f.x + .8, f.y + .8, 10, '#000', 'center'); T(f.s, f.x, f.y, 10, f.c, 'center'); alpha(1); });
-  drawHUD(); if (G.picker) { flush(); drawPicker(); } if (G.tut && SCENE === 'day' && !G.paused) { flush(); drawTut(); } if (G.banner) { flush(); box(110, 112, 260, 32, C.ink, C.cream); T(G.banner.s, 240, 128, 13, C.warn, 'center'); }
+  drawHUD(); if (G.picker) { flush(); drawPicker(); } if (G.tut && SCENE === 'day' && !G.paused) { flush(); drawTut(); } if (G.banner) { flush(); box(110, 242, 260, 24, C.ink, C.cream); T(G.banner.s, 240, 254.5, 13, C.warn, 'center'); }
   if (SCENE === 'pages') panel(PAGES[PG], PG < PAGES.length - 1 ? 'Next' : 'Continue'); else if (SCENE === 'results') drawResults(); else if (G.paused) panel([{ h: 'Paused' }, 'Main menu abandons this night. Your saved progress and bank are kept, and you can change difficulty there.'], 'Resume', 'Main menu');
   flush();
 }
