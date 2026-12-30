@@ -1,8 +1,8 @@
 {
-/* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
+/* In Spades (first released as "Sealed in Spades"): a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades), 2 (Clubs), 3 (Hearts) and 4 (Diamonds). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v11', KEY = 'sealed_in_spades_v1';
+const VER = 'v12', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -202,7 +202,7 @@ const PENT = [[{ h: 'After closing' }, 'The gala ends. On your counter lies the 
 const ENDING4 = [
   [{ h: 'The penthouse' }, 'An old man in a purple dinner jacket is sitting by the window, finishing a tub of Espresso Martini sorbetto. "Churned, not stirred," he says. "For forty years I have asked for that. People kept bringing me drinks."', 'He has lived in this hotel longer than anyone. He has watched four agencies watch each other across the lobby and never agree on anything. "Until your counter," he says. "They all queue for it."'],
   [{ h: 'The truce' }, 'The next evening he came down to the lobby for the first time in years and ordered a Four Suits for the table: Old Fashioned, Earl Grey Marteani, Pina Colada and Espresso Martini. One agent from each agency sat down to share it.', 'They signed a truce on a napkin. The Spades insisted it be sealed. The Clubs made tea. The Hearts cried. The Diamonds said, "We did tell you it was gelato."'],
-  [{ h: 'The end' }, 'Your counter is still in the lobby. The sign still says IN SPADES. Nobody in the casino has placed a bet.', 'Thank you for playing Sealed in Spades.']];
+  [{ h: 'The end' }, 'Your counter is still in the lobby. The sign still says IN SPADES. Nobody in the casino has placed a bet.', 'Thank you for playing In Spades.']];
 const GARDEN = [[{ h: 'After closing' }, 'The lobby empties. Under the tiramisu tray lies a joker. On the back, in neat handwriting: "WARMER. THE ROOF GARDEN. THE ROSES ARE THIRSTY."', 'The lift goes up one floor further than its buttons admit.']];
 const ENDING3 = [
   [{ h: 'Inside the gate' }, 'A table laid for two. Only one chair has been used. A dish of your tiramisu, scraped perfectly clean, and a tub of Pina Colada with its seal broken very neatly.', 'Against the candle leans another joker. "WARMER. WRONG GLASS. ONE MORE TRY."'],
@@ -715,7 +715,7 @@ const cardAt = i => ({ x: 66 + i * 59, y: 88, w: 52, h: 72 });
 const mch = () => Math.min(chOpen() - 1, MCH >= 0 ? MCH : SAVE ? Math.floor(SAVE.cur / 5) : 0);
 function drawMenu() {
   R(-OX, 0, VW, H, C.night); for (let x = -90; x < W + 90; x += 30) for (let y = 10; y < 270; y += 26) suit(0, x + ((y - 10) / 26 % 2 ? 15 : 0), y, 1, '#19191c');
-  suit(0, 104, 38, 3, C.red); T('SEALED IN SPADES', 252, 38, 30, C.cream, 'center'); T('A gelato counter. A casino. A misunderstanding.', 240, 66, 12, C.brass, 'center');
+  suit(0, 158, 38, 3, C.red); T('IN SPADES', 256, 38, 30, C.cream, 'center'); T('A gelato counter. A casino. A misunderstanding.', 240, 66, 12, C.brass, 'center');
   const ch = mch(), su = CHS[ch].suit, sc = su % 2 ? C.red : C.ink, wait = chWait() >= 0;
   for (let i = 0; i < 6; i++) {
     const c = cardAt(i), j = i === 5, n = ch * 5 + i, ok = SAVE && (j ? SAVE[CHS[ch].flag] : nightOpen(n)), y = c.y + (ok && SAVE.cur === n && !j && !wait ? Math.round(Math.sin(NOW * 3) * 2) : 0); if (!ok) { cardBack(c.x, y, c.w, c.h); continue; }

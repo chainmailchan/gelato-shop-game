@@ -1,4 +1,4 @@
-# Sealed in Spades
+# In Spades
 
 A second, separate time management game: a gelato counter in a casino hotel full of secret agents. Chapters 1 and 2.
 
