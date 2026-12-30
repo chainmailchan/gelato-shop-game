@@ -2,13 +2,14 @@
 /* In Spades (first released as "Sealed in Spades"): a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades), 2 (Clubs), 3 (Hearts) and 4 (Diamonds). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v13', KEY = 'sealed_in_spades_v1';
+const VER = 'v14', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
 let S = 1, VW = W, OX = 0, A = 1, texts = [], NOW = 0;
+let RW = 0, RH = 0; // the window size the canvas was last fitted to; the frame loop re-fits when it changes (iPhone rotation can fire 'resize' too early)
 function resize() {
-  const d = window.devicePixelRatio || 1, aw = innerWidth * d, ah = innerHeight * d;
+  RW = innerWidth; RH = innerHeight; const d = window.devicePixelRatio || 1, aw = innerWidth * d, ah = innerHeight * d;
   S = Math.min(aw / W, ah / H); VW = Math.floor(Math.min(aw / S, W * 1.35)); OX = Math.floor((VW - W) / 2);
   cv.width = Math.round(VW * S); cv.height = Math.round(H * S);
   cv.style.width = cv.width / d + 'px'; cv.style.height = cv.height / d + 'px';
@@ -110,7 +111,7 @@ const DAYS = [
   // no tiramisu on the last two nights: six pans give Four Suits four combinations
   { fl: [0, 3, 9, 14, 10, 17], taste: .15, guests: [], gap: .88, music: 1, seal: .15, secret: .1, set: .1, coll: .15, copy: .15, rush: .2, four: .3 },
   { fl: [5, 3, 9, 14, 18, 17], nw: 18, taste: .15, guests: ['sterling', 'joker'], gap: .86, music: 1, seal: .15, secret: .1, set: .1, coll: .15, copy: .15, rush: .2, four: .25 }];
-const CHS = [{ flag: 'cellar', done: 'done', suit: 0, n: 'the cellar' }, { flag: 'tea', done: 'done2', suit: 2, n: 'the tea room' }, { flag: 'garden', done: 'done3', suit: 1, n: 'the garden' }, { flag: 'pent', done: 'done4', suit: 3, n: 'the penthouse' }];
+const CHS = [{ flag: 'cellar', done: 'done', suit: 0, n: 'cellar' }, { flag: 'tea', done: 'done2', suit: 2, n: 'tea room' }, { flag: 'garden', done: 'done3', suit: 1, n: 'garden' }, { flag: 'pent', done: 'done4', suit: 3, n: 'penthouse' }];
 const UPS = [
   { k: 'chill2', n: 'Second chiller', lv: [[80, 'Chill two trays at once']] },
   { k: 'shoes', n: 'Polished shoes', lv: [[70, 'Walk 15% faster'], [180, 'Walk 30% faster'], [320, 'Walk 45% faster', 5]] },
@@ -124,7 +125,8 @@ const UPS = [
 /* ---------- story ---------- */
 const STORY = [
   ['The cheapest pitch in the Grand Royale is a strip of lobby between the casino doors and a potted palm tree. You hang up your sign, IN SPADES, and set out your first two flavours.',
-    'A man in a dinner jacket reads the sign, looks at the gelato spade in your hand, and nods very slowly. "So it is true," he says. "The Spade is here."'],
+    'A man in a dinner jacket reads the sign, looks at the gelato spade in your hand, and nods very slowly. "So it is true," he says. "The Spade is here."',
+    'The hotel is full of secret agents, and from tonight every one of them believes your counter is a front for a spy operation. It is not. You just sell gelato.'],
   ['There was a note under the tip jar this morning: "PACKAGE RECEIVED. SMOOTH. NO ICE CRYSTALS. EXCELLENT WORK." You did not know it was work.',
     'Gianduja joins the display tonight. A gentleman with a monocle is expected. He has sent word ahead that he requires three scoops and absolute discretion.'],
   ['Pistachio tonight, and takeaway. You bought a roll of seals, so nobody can say a tub was opened on the way home. Each one reads: UNBROKEN = UNOPENED.',
@@ -144,7 +146,7 @@ const STORY = [
     'The Spades have noticed the shelf. Two of them are guarding it. Nobody asked them to.'],
   ['The stranger came back after closing. "Churned, not stirred," the stranger said again, more slowly, as if that helped. This time you were sure it meant a martini. You only had tea, so you made an Earl Grey Marteani gelato: a cocktail flavour made with Earl Grey tea.',
     'Professor Sage and Miss Clover will both visit. The Spades are watching the Clubs. The Clubs are watching the Spades. Everybody is holding a small tub.'],
-  ['The tea room changed nothing either. But a new crowd has arrived, dressed in red. They sigh a great deal. They are the Hearts, and every one of them is in love with somebody from another agency.',
+  ['The tea room changed nothing either. The agents are still sure your counter is a spy operation. And a new crowd has arrived, dressed in red. They sigh a great deal. They are the Hearts, and every one of them is in love with somebody from another agency.',
     'For them you add Lemon, the Ace of Hearts. Hearts are printed in red, so they are easy to spot.'],
   ['You now sell tiramisu, and you have added three words to your sign: PICK ME UP. It is what "tiramisu" means. By midnight, four agents had asked where and when you wished to be picked up.',
     'The tiramisu takes the last place in the display.'],
@@ -153,7 +155,7 @@ const STORY = [
   ['There is a new habit. A Heart reaches the counter, looks at the guest standing next to them, and says: "I will have what they are having." They believe this is subtle.'],
   ['The stranger came back. "Churned. Not. Stirred." You tried again. Something with a little umbrella, you thought, and made a Pina Colada gelato: a cocktail flavour of pineapple and coconut.',
     'Captain Valentine and Madame Rose will both visit. They are in love with each other, and each is certain the other has not noticed.'],
-  ['The roof garden changed nothing. But summer has arrived, and with it the Diamonds, dressed in white. They are quick, cheerful and very direct. One of them looked at your counter and said, "Oh, good. Gelato." Nobody has ever said that to you before.',
+  ['The roof garden changed nothing. But summer has arrived, and with it the Diamonds, dressed in white. They are quick, cheerful and very direct. One of them looked at your counter and said, "Oh, good. Gelato." Nobody has ever said that to you before. Everybody else still thinks you are a spy.',
     'For them you add sorbetto. Mandarin Orange is the Ace of Diamonds. Diamonds are printed in red, like hearts.'],
   ['Mango sorbetto joins the display. The Diamonds do not whisper, wear dark glasses or leave notes. They simply order.',
     'Some of them are in a great hurry. The hotel\'s summer gala is this week, and the Diamonds are organising it.'],
@@ -203,7 +205,7 @@ const GUEST = {
 const PENT = [[{ h: 'After closing' }, 'The gala ends. On your counter lies the last joker. "RIGHT GLASS. COME UP."', 'The lift has a button it did not have yesterday. It is marked P.']];
 const ENDING4 = [
   [{ h: 'The penthouse' }, 'An old man in a purple dinner jacket is sitting by the window, finishing a tub of Espresso Martini sorbetto. "Churned, not stirred," he says. "For forty years I have asked for that. People kept bringing me drinks."', 'He has lived in this hotel longer than anyone. He has watched four agencies watch each other across the lobby and never agree on anything. "Until your counter," he says. "They all queue for it."'],
-  [{ h: 'The truce' }, 'The next evening he came down to the lobby for the first time in years and ordered a Four Suits for the table: Old Fashioned, Earl Grey Marteani, Pina Colada and Espresso Martini. One agent from each agency sat down to share it.', 'They signed a truce on a napkin. The Spades insisted it be sealed. The Clubs made tea. The Hearts cried. The Diamonds said, "We did tell you it was gelato."'],
+  [{ h: 'The truce' }, 'The next evening he came down to the lobby for the first time in years and ordered a Four Suits for the table: Old Fashioned, Earl Grey Marteani, Pina Colada and Espresso Martini. One agent from each agency sat down to share it.', 'They signed a truce on a napkin. The Spades insisted it be sealed. The Clubs made tea. The Hearts cried. The Diamonds, who had said from the start that it was only gelato, said, "We did tell you."'],
   [{ h: 'The end' }, 'Your counter is still in the lobby. The sign still says IN SPADES. Nobody in the casino has placed a bet.', 'Thank you for playing In Spades.']];
 const GARDEN = [[{ h: 'After closing' }, 'The lobby empties. Under the tiramisu tray lies a joker. On the back, in neat handwriting: "WARMER. THE ROOF GARDEN. THE ROSES ARE THIRSTY."', 'The lift goes up one floor further than its buttons admit.']];
 const ENDING3 = [
@@ -717,7 +719,7 @@ const cardAt = i => ({ x: 66 + i * 59, y: 88, w: 52, h: 72 });
 const mch = () => Math.min(chOpen() - 1, MCH >= 0 ? MCH : SAVE ? Math.floor(SAVE.cur / 5) : 0);
 function drawMenu() {
   R(-OX, 0, VW, H, C.night); for (let x = -90; x < W + 90; x += 30) for (let y = 10; y < 270; y += 26) suit(0, x + ((y - 10) / 26 % 2 ? 15 : 0), y, 1, '#19191c');
-  suit(0, 158, 38, 3, C.red); T('IN SPADES', 256, 38, 30, C.cream, 'center'); T('A gelato counter. A casino. A misunderstanding.', 240, 66, 12, C.brass, 'center');
+  suit(0, 158, 38, 3, C.red); T('IN SPADES', 256, 38, 30, C.cream, 'center'); T('You sell gelato. Everyone thinks you are a spy.', 240, 66, 12, C.brass, 'center');
   const ch = mch(), su = CHS[ch].suit, sc = su % 2 ? C.red : C.ink, wait = chWait() >= 0;
   for (let i = 0; i < 6; i++) {
     const c = cardAt(i), j = i === 5, n = ch * 5 + i, ok = SAVE && (j ? SAVE[CHS[ch].flag] : nightOpen(n)), y = c.y + (ok && SAVE.cur === n && !j && !wait ? Math.round(Math.sin(NOW * 3) * 2) : 0); if (!ok) { cardBack(c.x, y, c.w, c.h); continue; }
@@ -1086,7 +1088,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && SCE
 SAVE = load(); if (SAVE && MODES[SAVE.mode]) MODE = SAVE.mode; mkDay(0);
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; NOW = now / 1000;
+  const dt = Math.min(.05, (now - last) / 1000); last = now; NOW = now / 1000; if (innerWidth !== RW || innerHeight !== RH) resize();
   if (innerWidth >= innerHeight) { if (SCENE === 'day' && !G.paused) update(dt); else if (SCENE === 'cellar') updCellar(dt); else if (SCENE === 'tea') updTea(dt); else if (SCENE === 'garden') updGarden(dt); else if (SCENE === 'pent') updPent(dt); }
   try { draw(); } catch (err) { window.__err = String(err.stack); console.error(err); } requestAnimationFrame(frame);
 }
