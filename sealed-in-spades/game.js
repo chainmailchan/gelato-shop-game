@@ -2,7 +2,7 @@
 /* Sealed in Spades: a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades) and 2 (Clubs). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v7', KEY = 'sealed_in_spades_v1';
+const VER = 'v8', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -17,7 +17,12 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 /* ---------- pixel drawing ---------- */
-const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+let XF = null; // while set, everything is drawn enlarged by XF.s around a fixed point, snapped to whole pixels so it stays crisp
+const R = (x, y, w, h, c) => {
+  g.fillStyle = c; if (!XF) { g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); return; }
+  const x1 = XF.x + (Math.round(x) - XF.ax) * XF.s, y1 = XF.y + (Math.round(y) - XF.ay) * XF.s, X = Math.round(x1), Y = Math.round(y1);
+  g.fillRect(X, Y, Math.max(1, Math.round(x1 + Math.round(w) * XF.s) - X), Math.max(1, Math.round(y1 + Math.round(h) * XF.s) - Y));
+};
 function box(x, y, w, h, fill, line) { // rectangle with clipped corners
   x = Math.round(x); y = Math.round(y);
   if (line) { R(x + 1, y, w - 2, h, line); R(x, y + 1, w, h - 2, line); if (fill) { R(x + 2, y + 1, w - 4, h - 2, fill); R(x + 1, y + 2, w - 2, h - 4, fill); } }
@@ -153,8 +158,8 @@ function fresh() { SAVE = { day: 0, cur: 0, bank: 0, up: {}, stars: [], mode: MO
 const L = { cups: { x: 22, y: 36, w: 38, h: 46, px: 41 }, trash: { x: 68, y: 54, w: 24, h: 28, px: 80 }, freezer: { x: 286, y: 26, w: 54, h: 58, px: 313 }, chill: [{ x: 348, y: 26, w: 58, h: 58, px: 377 }, { x: 412, y: 26, w: 58, h: 58, px: 441 }], pan: [], seal: { x: 40, y: 110, w: 30, h: 30, px: 55 }, set: { x: 2, y: 108, w: 32, h: 32, px: 18 }, shelf: [{ x: 151, y: 65, w: 59, h: 24, px: 180 }, { x: 212, y: 65, w: 59, h: 24, px: 241 }], music: { x: 78, y: 104, w: 32, h: 36, px: 94 }, spots: [{ cx: 364, cy: 230, px: 364 }, { cx: 436, cy: 230, px: 436 }] };
 const PY = 116, LINEY = 260;
 function mkDay(d) {
-  const M = MODES[MODE], D = DAYS[d], F = D.fl || Array.from({ length: D.nf }, (_, i) => i), nf = F.length, u = (SAVE && SAVE.up) || {}, lv = k => u[k] | 0, w = Math.min(54, Math.floor(216 / nf)), x0 = 117 + Math.floor((216 - w * nf) / 2);
-  L.pan = Array.from({ length: nf }, (_, i) => ({ x: x0 + i * w, y: 145, w: w - 2, h: 32, px: x0 + i * w + w / 2 - 1 }));
+  const M = MODES[MODE], D = DAYS[d], F = D.fl || Array.from({ length: D.nf }, (_, i) => i), nf = F.length, u = (SAVE && SAVE.up) || {}, lv = k => u[k] | 0, two = nf > 4, cols = two ? 3 : nf, w = Math.min(73, Math.floor(219 / cols)), x0 = 116 + Math.floor((219 - w * cols) / 2); // five or six pans sit in two rows so each stays large
+  L.pan = Array.from({ length: nf }, (_, i) => ({ x: x0 + (i % cols) * w, y: 144 + (two ? Math.floor(i / cols) * 28 : 0), w: w - 1, h: two ? 27 : 55, px: x0 + (i % cols) * w + w / 2 }));
   G = { M, D, d, F, nf, mix: F.some(f => FL[f].s), shelf: [{ c: null, tub: null }, { c: null, tub: null }], away: [], clock: 480, phase: 'prep', closeT: 0, coins: 0, served: 0, angry: 0, walked: 0, goal: M.goal[d], expert: M.goal[d] + M.ex,
     pan: F.map((f, i) => (D.fl ? f === D.nw : d > 0 && i >= DAYS[d - 1].nf) ? M.low : M.start + (d ? 0 : 1)), max: [8, 11, 14, 17][lv('pan')], hard: [22, 34, 46][lv('window')], spd: SPD * [1, 1.15, 1.3, 1.45][lv('shoes')], drain: M.drain * [1, .85, .7][lv('rope')], nChill: 1 + lv('chill2'), churn: [4, 2.5, 1.6][lv('turbo')], jar: lv('jar'), peek: M.peek * (1 + lv('memo')),
     fz: { st: 'idle', f: -1, t: 0 }, chill: [null, null], P: { x: 200, y: PY, dir: 1, hands: null, act: null, t: 0 }, q: [], cust: [], line: [], spawnT: 1, fx: [], picker: false, guestN: 0, lost: 0, starT: 0, starN: 0, music: { on: 0, cd: 0 }, newN: 0, paused: false, banner: null, t: 0, pass: false };
@@ -486,20 +491,22 @@ function drawClock() {
   const hand = (a, l, c, t) => line(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, c, t); hand(G.clock % 60 / 60 * Math.PI * 2 - Math.PI / 2, 12, '#9a8a80', 1); hand(at(h), 8, C.red, 2); disc(cx, cy, 1, C.ink);
   T(G.phase === 'tut' ? 'Practice' : G.phase === 'prep' ? 'Opens 20:00' : G.phase === 'closing' ? 'Closed' : 'Closes 04:00', cx, cy + r + 9, 8, G.clock > 1020 && Math.sin(NOW * 8) > 0 ? '#ff8f9c' : C.cream, 'center');
 }
-function panLabel(f, x, y, w) { const t = fitName(fl(f).n, w - 2, 7); t.ls.forEach((l, i) => T(l, x, y + (i - (t.ls.length - 1) / 2) * 7, t.sz, C.ink, 'center')); }
+function panLabel(f, x, y, w, sz) { let n = fl(f).n.toUpperCase(), s = sz; const m = measure(n, sz); if (m > w - 4) s = Math.max(5.5, sz * (w - 4) / m); T(n, x, y, s, C.ink, 'center'); }
 function drawFront() {
   R(-OX, 180, VW, 90, C.carpet); for (let x = -104; x < W + 104; x += 26) for (let y = 192; y < 270; y += 20) suit((x + 104) / 26 + (y - 192) / 20, x + ((y - 192) / 20 % 2 ? 13 : 0), y, 1, C.carpet2);
   R(-OX, 180, VW, 5, 'rgba(0,0,0,.3)');
   R(-OX, 138, 116 + OX, 42, '#1d1a19'); R(-OX, 138, 116 + OX, 3, C.brass); box(81, 143, 24, 37, '#0b0909', C.brassD); for (let i = 0; i < 4; i++) R(84 + i * 4, 172 - i * 4 + 4, 18 - i * 4, 1, '#3a3432'); R(84, 147, 18, 1, '#2a2423');
   for (let i = 0; i < 3; i++) slot(-14 + i * 28, 218, i * 2.3); palm(92, 222); if (OX >= 30) { palm(-OX + 13, 224); palm(W + OX - 14, 224); }
   R(112, 138, W - 112 + OX, 42, C.ink); R(112, 138, W - 112 + OX, 3, '#3a3a40'); chipBand(112, 141, W - 112 + OX); R(112, 178, W - 112 + OX, 2, C.brassD);
-  R(115, 143, 220, 35, '#cfe6ee'); R(115, 143, 220, 2, '#fff');
+  R(113, 141, 224, 62, C.ink); R(113, 201, 224, 2, C.brassD); R(115, 143, 220, 58, '#cfe6ee'); R(115, 143, 220, 1, '#fff');
   L.pan.forEach((d, i) => {
-    const n = G.pan[i], fh = Math.round(13 * Math.min(1, n / G.max)); R(d.x, d.y, d.w, 17, '#8f9aa3'); R(d.x + 1, d.y + 1, d.w - 2, 15, '#46505a');
-    if (n > 0) { R(d.x + 1, d.y + 16 - fh, d.w - 2, fh, fl(i).c); R(d.x + 1, d.y + 16 - fh, d.w - 2, 1, 'rgba(255,255,255,.5)'); }
-    box(d.x + 2, d.y + 3, G.mix ? 18 : 12, 12, C.cream, C.ink); mark(i, d.x + (G.mix ? 11 : 8), d.y + 9, 10, C.ink);
-    const nx = d.x + d.w - (G.mix ? 7 : d.w > 40 ? 12 : 9); if (n > 0) T(n, nx, d.y + 9, 11, '#fff', 'center'); else if (Math.sin(NOW * 6) > 0) T('0', nx, d.y + 9, 11, '#ff9aa8', 'center');
-    R(d.x, d.y + 18, d.w, 14, C.cream); panLabel(i, d.x + d.w / 2, d.y + 25.5, d.w);
+    const n = G.pan[i], o = fl(i), lab = d.h > 30 ? 13 : 9, ph = d.h - lab, fh = Math.round((ph - 2) * Math.min(1, n / G.max)), by = d.y + Math.floor((ph - 18) / 2), bw = G.mix ? 32 : 17;
+    R(d.x, d.y, d.w, ph, '#8f9aa3'); R(d.x + 1, d.y + 1, d.w - 2, ph - 2, '#46505a');
+    if (n > 0) { R(d.x + 1, d.y + ph - 1 - fh, d.w - 2, fh, o.c); R(d.x + 1, d.y + ph - 1 - fh, d.w - 2, 1, 'rgba(255,255,255,.5)'); }
+    box(d.x + 2, by, bw, 18, C.cream, C.ink); if (o.r) T(o.r, d.x + 10.5, by + 9.5, 14, C.ink, 'center'); else map(GLASS, d.x + 6, by + 4, 2, { X: C.ink });
+    if (G.mix) suit(o.s || 0, d.x + 25, by + (o.s ? 9 : 8), 2, C.ink);
+    const nx = d.x + (bw + 2 + d.w) / 2; if (n > 0) T(n, nx, by + 9.5, 14, '#fff', 'center'); else if (Math.sin(NOW * 6) > 0) T('0', nx, by + 9.5, 14, '#ff9aa8', 'center');
+    R(d.x, d.y + ph, d.w, lab, C.cream); panLabel(i, d.x + d.w / 2, d.y + ph + lab / 2 + .5, d.w, lab > 9 ? 9 : 8);
   });
   if (G.D.set) { setTray(18, 138, [], 1); T('Sets', 18, 113, 8, C.cream, 'center'); }
   if (G.D.seal) { sealRoll(55, 138); T('Seals', 55, 113, 8, C.cream, 'center'); }
@@ -515,7 +522,7 @@ function drawPlayer() {
 }
 function drawBubble(c) {
   const at = c.st === 'sample' || c.st === 'order';
-  if (c.st !== 'leave') for (let i = 0; i < 4; i++) heart(c.x - 12 + i * 6, c.y - 57, c.p >= i + .5);
+  if (c.st !== 'leave') for (let i = 0; i < 4; i++) heart(c.x - 12 + i * 6, c.y - 53, c.p >= i + .5);
   if (c.st === 'leave' && c.took) held(c.x + c.dir * (c.took.set ? 14 : 11), c.y - 16, c.took, 1);
   if (c.st !== 'leave' && G.music.on > 0) { const t = (NOW * .8 + c.bob) % 1; alpha(1 - t); note(c.x + 12, c.y - 48 - t * 12, C.warn); alpha(1); }
   if (GUEST[c.kind] && c.st !== 'leave' && !at) T(GUEST[c.kind].n, c.x, c.y - 64, 8, C.warn, 'center');
@@ -528,7 +535,7 @@ function drawBubble(c) {
   }
 }
 function speech(c) { const s = c.say, ls = wrap(s, 128, 9), w = Math.max(...ls.map(l => measure(l, 9))) + 12, h = ls.length * 11 + 6, x = Math.max(4 - OX, Math.min(W + OX - w - 4, c.x - w / 2)), y = c.y - (c.st === 'leave' ? 56 : 66); box(x, y - h, w, h, '#fff', C.ink); ls.forEach((l, i) => T(l, x + 6, y - h + 9 + i * 11, 9, C.ink)); }
-function drawBadges() { const all = G.P.act ? [G.P.act.a, ...G.q] : G.q, seen = {}; all.forEach((a, i) => { const k = a.k + (a.i ?? a.x ?? ''), n = seen[k] = (seen[k] || 0) + 1; let x, y; if (a.k === 'spot') { x = L.spots[a.i].cx + 14; y = 194; } else if (a.k === 'pan') { x = L.pan[a.i].x + L.pan[a.i].w - 3; y = 146; } else { const r = place(a); x = r.x + r.w - 2; y = r.y + 3; } x += (n - 1) * 9; disc(x, y, 6, '#fff'); disc(x, y, 5, C.red); T(i + 1, x + .5, y + .5, 9, '#fff', 'center'); }); }
+function drawBadges() { const all = G.P.act ? [G.P.act.a, ...G.q] : G.q, seen = {}; all.forEach((a, i) => { const k = a.k + (a.i ?? a.x ?? ''), n = seen[k] = (seen[k] || 0) + 1; let x, y; if (a.k === 'spot') { x = L.spots[a.i].cx + 14; y = 194; } else if (a.k === 'pan') { x = L.pan[a.i].x + L.pan[a.i].w - 3; y = L.pan[a.i].y + 2; } else { const r = place(a); x = r.x + r.w - 2; y = r.y + 3; } x += (n - 1) * 9; disc(x, y, 6, '#fff'); disc(x, y, 5, C.red); T(i + 1, x + .5, y + .5, 9, '#fff', 'center'); }); }
 function star(x, y, on) { map(['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'], Math.round(x - 3), Math.round(y - 3), 1, { X: on ? C.warn : '#5a5a60' }); }
 function drawHUD() {
   R(-OX, 0, VW, 24, C.night); R(-OX, 23, VW, 1, C.brassD); T(G.tut ? 'Practice' : 'Night ' + (G.d + 1), 4, 7, 10, C.cream); T(G.tut ? 'No timer' : (G.phase === 'prep' ? 'Prep ' : G.phase === 'closing' ? 'Closing ' : 'Open ') + clk(G.clock), 4, 18, 9, '#b9b3a8');
@@ -615,14 +622,17 @@ function drawShop() {
     box(b.x, b.y, b.w, b.h, max ? '#dfeccb' : can ? '#fff' : '#e9e3d7', can ? C.red : '#9a9488'); T(u.n + (u.lv.length > 1 ? ' ' + ['I', 'II', 'III'][max ? l - 1 : l] : ''), b.x + 8, b.y + 12, 11, C.ink); T(nx[1], b.x + 8, b.y + 27, 9.5, C.dim); T(max ? 'Owned' : '$' + nx[0], b.x + b.w - 8, b.y + 12, 11, max ? '#2f7a2f' : can ? C.red : '#9a9488', 'right'); });
   button(170, 215, 140, 26, 'Start night ' + (G.d + 1), 1);
 }
+const AFTERS = ['Overheard at the door: "Fast, quiet, no questions. A professional."', 'Colonel Blackwood left his card on the counter. It is blank on both sides.', 'Overheard at the door: "Did you see the seal? Unbroken. Remarkable discipline."', 'Lady Blackwood left without a word. Her spoon had been polished.', 'The Colonel and the Lady left by different doors at exactly the same moment.',
+  'Overheard at the door: "The Spade serves the Clubs now. Write that down."', 'Overheard at the door: "Three tubs, three flavours, no explanation. Admirable."', 'Professor Sage left a pressed flower on the counter. Nobody saw him do it.', 'The two Spades guarding the shelf have asked for chairs.', 'Professor Sage and Miss Clover left by the same door, a polite minute apart.'];
+const SLOW = ['Overheard at the door: "Slow service. Clearly being watched."', 'Overheard at the door: "A long wait. Somebody is sending a message."', 'Overheard at the door: "The queue was a test. I do not think I passed."'];
 function drawResults() {
   const l = [{ h: 'Night ' + (G.d + 1) + (G.pass ? ' complete' : ' failed') }, 'Earned $' + G.coins + ' (goal $' + G.goal + ', two stars $' + G.expert + '). ' + (G.coins >= G.expert ? 'Two stars!' : G.pass ? 'One star.' : 'Goal missed.'), 'Served ' + G.served + '. Left angry ' + G.angry + '.' + (G.walked ? ' Turned away by a full queue ' + G.walked + '.' : '')];
-  l.push(G.lost ? 'Overheard at the door: "The Spade is having an off night. Or pretending to."' : G.D.guests[0] === 'sage' ? (G.D.guests.length > 1 ? 'Professor Sage and Miss Clover left by the same door, a polite minute apart.' : 'Professor Sage left a pressed flower on the counter. Nobody saw him do it.') : G.D.guests.length > 1 ? 'The Colonel and the Lady left by different doors at exactly the same moment.' : G.D.guests[0] === 'colonel' ? 'Colonel Blackwood left his card on the counter. It is blank on both sides.' : G.D.guests[0] === 'dame' ? 'Lady Blackwood left without a word. Her spoon had been polished.' : G.angry ? 'Overheard at the door: "Slow service. Clearly being watched."' : 'Overheard at the door: "Fast, quiet, no questions. A professional."');
+  l.push(G.lost ? 'Overheard at the door: "The Spade is having an off night. Or pretending to."' : G.angry && !G.D.guests.length ? SLOW[G.d % SLOW.length] : AFTERS[G.d]);
   if (G.pass) l.push('$' + G.coins + ' added to the bank. Bank: $' + SAVE.bank + '.'); else l.push('The hotel would like a word about the rent. Nothing is banked.', { lab: 'Difficulty for the retry' }, { mode: 1 });
   panel(l, G.pass ? 'Continue' : 'Retry night', 'Main menu');
 }
 function draw() {
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.night; ctx.fillRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, OX, 0); texts = []; alpha(1); ABS = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.night; ctx.fillRect(0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, OX, 0); texts = []; alpha(1); ABS = false; XF = null;
   if (SCENE === 'menu') { drawMenu(); flush(); return; } if (SCENE === 'shop') { drawShop(); flush(); return; } if (SCENE === 'cellar') { drawCellar(); flush(); return; } if (SCENE === 'tea') { drawTea(); flush(); return; }
   drawBack(); flush(); drawPlayer(); flush(); drawFront(); flush();
   const cs = [...G.cust].sort((a, b) => a.y - b.y); cs.forEach(c => person(c.x, c.y, c.look, c.dir, c.mv ? c.bob : 0, { angry: c.p < 1.5 })); cs.forEach(drawBubble); flush(); cs.forEach(c => { if (c.say && c.sayT > 0) speech(c); });
@@ -701,7 +711,10 @@ function drawCellar() {
 /* ---------- the tea room: the second wordless puzzle scene ---------- */
 let Z = null;
 function openTea() { const h = [1, 2, 4, 5, 7, 8, 10, 11][ri(8)], m = ri(4); Z = { code: [h, m], h: (h + 2 + ri(8)) % 12, m: (m + 1 + ri(3)) % 4, stove: 0, boil: 0, p1: 0, pot: 0, p2: 0, cup: 0, fog: 0, won: false, door: 0, key: 'hidden', open: 0, t: 0, idle: 0, hint: 0, wob: {} }; SCENE = 'tea'; }
-const ZHOT = { stove: [116, 176, 60, 46], kettle: [126, 142, 42, 30], pot: [214, 160, 40, 30], cup: [272, 170, 28, 20], cl: [326, 60, 26, 162], cr: [352, 60, 26, 162], key: [342, 150, 20, 34], cab: [396, 84, 72, 138], cat: [226, 204, 44, 20], pic: [176, 58, 46, 48], win: [30, 40, 70, 70] };
+// The room is drawn 1.28 times larger than these numbers. Each zone ends with how far its group is shifted sideways and down.
+const ZS = 1.28, ZG = { main: [-95, 0], win: [82, 14], pic: [-154, 0], cab: [-88, 0] };
+const zx = (d = ZG.main) => { XF = { s: ZS, x: 5, y: 222, ax: 20 - d[0], ay: 222 - d[1] }; };
+const ZHOT = { stove: [116, 176, 60, 46], kettle: [126, 142, 42, 30], pot: [214, 160, 40, 30], cup: [272, 170, 28, 20], cl: [318, 56, 34, 166], cr: [352, 56, 34, 166], clock: [320, 58, 64, 164], key: [340, 148, 24, 36], cab: [396, 84, 72, 138, 'cab'], cat: [226, 204, 44, 20], pic: [176, 58, 46, 48, 'pic'], win: [30, 40, 70, 70, 'win'] };
 function teaNext() { if (!Z.stove) return 'stove'; if (Z.boil < 1) return null; if (!Z.pot) return Z.p1 ? null : 'kettle'; if (!Z.cup) return Z.p2 ? null : 'pot'; if (!Z.won) return Z.fog < 1 ? null : 'clock'; if (Z.key === 'shown') return Z.door < 1 ? null : 'key'; return Z.key === 'pocket' || Z.open >= .9 ? 'cab' : null; }
 function updTea(dt) {
   Z.t += dt; Z.idle += dt; if (Z.hint > 0) Z.hint -= dt; for (const k in Z.wob) if ((Z.wob[k] -= dt) <= 0) delete Z.wob[k];
@@ -712,15 +725,15 @@ function updTea(dt) {
   if (Z.won && Z.door < 1) { Z.door = Math.min(1, Z.door + dt); if (Z.key === 'hidden') Z.key = 'shown'; }
   if (Z.key === 'used' && Z.open < 1) Z.open = Math.min(1, Z.open + dt * .6);
 }
-function tapTea(x, y) {
-  if (y < 30 && x > 440) { SCENE = 'menu'; return; } if (y > 236 && x > 440) { Z.hint = 3; return; }
-  const hit = (k, p = 3) => { const h = ZHOT[k]; return x > h[0] - p && x < h[0] + h[2] + p && y > h[1] - p && y < h[1] + h[3] + p; }; Z.idle = 0; Z.hint = 0;
+function tapTea(X, Y) {
+  if (Y < 30 && X > 440) { SCENE = 'menu'; return; } if (Y > 236 && X > 440) { Z.hint = 3; return; }
+  const hit = (k, p = 3) => { const h = ZHOT[k], d = ZG[h[4] || 'main'], x = 20 + (X - 5) / ZS - d[0], y = 222 + (Y - 222) / ZS - d[1]; return x > h[0] - p && x < h[0] + h[2] + p && y > h[1] - p && y < h[1] + h[3] + p; }; Z.idle = 0; Z.hint = 0;
   if (Z.open >= .9 && hit('cab')) { if (!SAVE.done2) SAVE.done2 = true; store(); show(ENDING2, () => { SCENE = 'menu'; }); return; }
   if (hit('kettle')) { if (Z.boil >= 1 && !Z.pot && !Z.p1) Z.p1 = .01; else Z.wob.kettle = .5; return; }
   if (hit('stove')) { Z.stove = 1; Z.wob.stove = .4; return; }
   if (hit('pot')) { if (Z.pot && !Z.cup && !Z.p2) Z.p2 = .01; else Z.wob.pot = .5; return; }
   if (Z.key === 'shown' && Z.door >= 1 && hit('key')) { Z.key = 'pocket'; return; }
-  if (!Z.won && (hit('cl', 0) || hit('cr', 0))) { if (hit('cl', 0)) Z.h = (Z.h + 1) % 12; else Z.m = (Z.m + 1) % 4; Z.wob.tick = .2; if (Z.h === Z.code[0] && Z.m === Z.code[1]) Z.won = true; return; }
+  if (!Z.won && (hit('cl', 0) || hit('cr', 0))) { if (hit('cl', 0)) { Z.h = (Z.h + 1) % 12; Z.wob.h = .15; } else { Z.m = (Z.m + 1) % 4; Z.wob.m = .15; } if (Z.h === Z.code[0] && Z.m === Z.code[1]) Z.won = true; return; }
   if (hit('cab')) { if (Z.key === 'pocket') Z.key = 'used'; else Z.wob.cab = .5; return; }
   for (const k of ['cup', 'cat', 'pic', 'win']) if (hit(k)) { Z.wob[k] = 1.2; return; }
 }
@@ -732,15 +745,17 @@ function teapot(x, y, tilt) { // base at x,y
 function kettle(x, y, tilt) { const d = tilt ? 4 : 0; box(x - 13, y - 20 + d, 26, 20, '#aab3bd', '#59626c'); R(x - 11, y - 18 + d, 3, 14, '#dfe6ec'); R(x - 4, y - 23 + d, 8, 3, '#59626c'); line(x + 12, y - 12 + d, x + 20, y - 18 + d * 2.5, '#8d959d', 3); R(x - 9, y - 30 + d, 18, 2, C.ink); R(x - 10, y - 30 + d, 2, 9, C.ink); R(x + 8, y - 30 + d, 2, 9, C.ink); }
 function hands(cx, cy, h, m, lh, lm, c, fat = 0) { const ah = h / 12 * Math.PI * 2 - Math.PI / 2, am = m / 4 * Math.PI * 2 - Math.PI / 2; line(cx - fat / 2, cy - fat / 2, cx + Math.cos(am) * lm - fat / 2, cy + Math.sin(am) * lm - fat / 2, c, 1 + fat); line(cx - .5 - fat / 2, cy - .5 - fat / 2, cx + Math.cos(ah) * lh - .5 - fat / 2, cy + Math.sin(ah) * lh - .5 - fat / 2, c, 2 + fat); }
 function drawTea() {
+  XF = null;
   R(-OX, 0, VW, H, '#1f3a2e'); for (let x = -96; x < W + 96; x += 26) for (let y = 14; y < 214; y += 22) suit(2, x + ((y - 14) / 22 % 2 ? 13 : 0), y, 1, '#27483a');
   R(-OX, 150, VW, 72, '#2c2118'); R(-OX, 150, VW, 3, C.brassD); for (let x = -96; x < W + 96; x += 30) R(x, 156, 1, 66, '#231a12');
   R(-OX, 222, VW, 48, '#3a2616'); for (let x = -112; x < W + 112; x += 44) R(x, 222, 1, 48, '#2c1c10'); R(-OX, 222, VW, 2, '#5a3d24');
   // window: the steam fogs it and shows a time
+  zx(ZG.win);
   box(28, 38, 74, 74, '#6b5a3a', C.ink); R(32, 42, 66, 66, '#0d1428'); disc(84, 56, 7, '#f3ecc8'); R(40, 52, 1, 1, '#fff'); R(52, 70, 1, 1, '#fff'); R(70, 92, 1, 1, '#fff'); R(46, 96, 1, 1, '#fff');
   R(64, 42, 2, 66, '#6b5a3a'); R(32, 74, 66, 2, '#6b5a3a');
   if (Z.fog > 0) { alpha(Z.fog * .92); R(32, 42, 66, 66, '#c3d6dc'); alpha(Z.fog); for (let a = 0; a < 6.28; a += .12) R(65 + Math.cos(a) * 24, 75 + Math.sin(a) * 24, 2, 2, '#3f5d68'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; R(65 + Math.cos(a) * 20, 75 + Math.sin(a) * 20, 2, 2, '#6f8d98'); } hands(65, 75, Z.code[0], Z.code[1], 11, 18, '#16303a', 1); disc(65, 75, 1, '#24404a'); alpha(1); if (Z.wob.win) { alpha(.5); R(40, 100, 3, 6, '#3f5d68'); alpha(1); } }
-  R(24, 112, 82, 4, '#6b5a3a'); palm(66, 222);
-  painting(184, 62, Z.wob.pic);
+  R(24, 112, 82, 4, '#6b5a3a');
+  zx(ZG.pic); painting(184, 62, Z.wob.pic); zx();
   // stove and kettle
   box(116, 176, 60, 46, '#3d444c', C.ink); R(114, 172, 64, 5, '#59626c'); R(122, 184, 48, 20, '#23282e'); disc(146, 212, 4, C.brass); R(Z.stove ? 148 : 145, Z.stove ? 211 : 208, 2, 2, C.ink);
   if (Z.stove) for (let i = 0; i < 5; i++) R(136 + i * 5, 169 - Math.round(Math.abs(Math.sin(NOW * 12 + i * 1.7)) * 3), 3, 3 + Math.round(Math.abs(Math.sin(NOW * 12 + i * 1.7)) * 3), i % 2 ? C.warn : '#ff8a3a');
@@ -752,22 +767,24 @@ function drawTea() {
   else { teapot(234 + (Z.wob.pot ? Math.round(Math.sin(NOW * 30)) : 0), 188, 0); if (Z.pot && !Z.cup) steam(249, 170, 2); }
   if (Z.p1 > 0) { const t = Z.p1, kx = 146 + Math.min(1, t * 3) * 62, ky = 172 - Math.min(1, t * 3) * 16; kettle(kx, ky, t > .3 && t < .85); if (t > .35 && t < .85) R(kx + 21, ky - 6, 2, 168 - (ky - 6), '#bfe4ff'); }
   else { kettle(146 + (Z.wob.kettle || (Z.boil >= 1 && !Z.pot) ? Math.round(Math.sin(NOW * 30)) : 0), 172, 0); if (Z.boil > .5 && !Z.pot) steam(167, 152, Z.boil >= 1 ? 4 : 2); }
-  if (Z.cup && Z.fog < 1) for (let i = 0; i < 6; i++) { const t = Math.min(1, Z.fog * 1.3 - i * .05); if (t > 0 && t < 1) { alpha(.7); disc(Math.round(cupX + (70 - cupX) * t), Math.round(172 + (80 - 172) * t - Math.sin(t * 3.14) * 30), 3, '#e8f0f2'); alpha(1); } }
+  if (Z.cup && Z.fog < 1) for (let i = 0; i < 6; i++) { const t = Math.min(1, Z.fog * 1.3 - i * .05); if (t > 0 && t < 1) { alpha(.7); disc(Math.round(cupX + (242 - cupX) * t + Math.sin(t * 9) * 4), Math.round(172 + (112 - 172) * t), 3, '#e8f0f2'); alpha(1); } }
   // grandfather clock: two pulls set the hands; the right time opens the case
-  box(326, 58, 52, 164, '#5d351b', C.ink); R(322, 54, 60, 6, '#7a4a2a'); R(322, 218, 60, 4, '#3d2212'); disc(352, 86, 18, C.brass); disc(352, 86, 16, C.cream); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; R(352 + Math.cos(a) * 13, 86 + Math.sin(a) * 13, i % 3 ? 1 : 2, i % 3 ? 1 : 2, C.ink); }
-  hands(352, 86, Z.h, Z.m, 7, 12, Z.won ? '#2f7a2f' : C.ink); disc(352, 86, 1, C.red);
-  R(334, 112, 36, 100, '#150d08'); const sw = Z.won ? 0 : Math.round(Math.sin(NOW * 3) * 5);
-  if (Z.key !== 'hidden' && Z.key !== 'shown') { } else if (Z.won) { R(351, 114, 2, 40, C.brass); const b = Math.round(Math.abs(Math.sin(NOW * 4)) * 2); disc(352, 158 - b, 5, C.warn); disc(352, 158 - b, 2, '#150d08'); R(351, 162 - b, 3, 14, C.warn); R(354, 170 - b, 4, 2, C.warn); R(354, 174 - b, 3, 2, C.warn); }
-  if (!Z.won) { line(352, 112, 352 + sw, 176, C.brassD, 1); disc(352 + sw, 180, 5, C.brass);
-    for (const [px, long, k] of [[340, 0, 'h'], [364, 1, 'm']]) { const up = Z.wob.tick && ((k === 'h') === (Z.wob.side === k)) ? 0 : 0; R(px, 112, 1, 70 - up, '#9aa0a8'); box(px - 4, 182 - up, 9, 16, C.brass, C.brassD); R(px, long ? 185 : 190, 1, long ? 10 : 5, C.ink); } }
-  const dw = Math.round(36 * (1 - Z.door * .9)); if (dw > 3) { alpha(.28); R(334, 112, dw, 100, '#bfe4ff'); alpha(1); R(334 + dw - 2, 112, 2, 100, '#7a4a2a'); } R(334, 110, 36, 2, '#7a4a2a'); R(334, 212, 36, 2, '#7a4a2a');
+  box(320, 58, 64, 164, '#5d351b', C.ink); R(316, 54, 72, 6, '#7a4a2a'); R(316, 218, 72, 4, '#3d2212'); disc(352, 86, 24, C.brass); disc(352, 86, 22, C.cream); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(352 + Math.cos(a) * 19 - (i % 3 ? 0 : 1), 86 + Math.sin(a) * 19 - (i % 3 ? 0 : 1), i % 3 ? 1 : 3, i % 3 ? 1 : 3, C.ink); }
+  hands(352, 86, Z.h, Z.m, 10, 17, Z.won ? '#2f7a2f' : C.ink, 1); disc(352, 86, 1, C.red);
+  R(326, 114, 52, 98, '#150d08'); const sw = Z.won ? 0 : Math.round(Math.sin(NOW * 3) * 5);
+  if (Z.key !== 'hidden' && Z.key !== 'shown') { } else if (Z.won) { R(351, 116, 2, 38, C.brass); const b = Math.round(Math.abs(Math.sin(NOW * 4)) * 2); disc(352, 158 - b, 5, C.warn); disc(352, 158 - b, 2, '#150d08'); R(351, 162 - b, 3, 14, C.warn); R(354, 170 - b, 4, 2, C.warn); R(354, 174 - b, 3, 2, C.warn); }
+  if (!Z.won) { line(352, 114, 352 + sw, 176, C.brassD, 1); disc(352 + sw, 180, 5, C.brass);
+    for (const [px, long, k] of [[335, 0, 'h'], [369, 1, 'm']]) { const up = Z.wob[k] ? 4 : 0; R(px, 114, 1, 62 + up, '#9aa0a8'); box(px - 6, 176 + up, 13, 22, C.brass, C.brassD); R(px - 1, (long ? 180 : 187) + up, 2, long ? 14 : 7, C.ink); } }
+  const dw = Math.round(52 * (1 - Z.door * .9)); if (dw > 3) { alpha(.22); R(326, 114, dw, 98, '#bfe4ff'); alpha(1); R(326 + dw - 2, 114, 2, 98, '#7a4a2a'); } R(326, 112, 52, 2, '#7a4a2a'); R(326, 212, 52, 2, '#7a4a2a');
   // tea cabinet
+  zx(ZG.cab);
   const cw = Z.wob.cab ? Math.round(Math.sin(NOW * 40)) : 0, o = Z.open; box(396 + cw, 84, 72, 138, '#6e3b20', C.ink); R(392 + cw, 80, 80, 6, '#8a4a2a'); R(402, 92, 60, 122, '#120a08');
-  if (o > 0) { R(402, 92, 60, 122, '#4a2414'); alpha(.25 + .1 * Math.sin(NOW * 5)); R(402, 92, 60, 122, '#ffbe5a'); alpha(1); R(402, 150, 60, 3, '#8a4a2a'); tub(424, 150, [], 1); const cx = 444; R(cx - 8, 148, 16, 2, '#d8d0c0'); box(cx - 5, 140, 10, 8, C.cream, '#cdb878'); steam(cx, 136, 2); box(417, 170, 14, 20, C.cream, C.ink); T('?', 424, 180, 9, C.red, 'center'); }
+  if (o > 0) { R(402, 92, 60, 122, '#4a2414'); alpha(.25 + .1 * Math.sin(NOW * 5)); R(402, 92, 60, 122, '#ffbe5a'); alpha(1); R(402, 150, 60, 3, '#8a4a2a'); tub(424, 150, [], 1); const cx = 444; R(cx - 8, 148, 16, 2, '#d8d0c0'); box(cx - 5, 140, 10, 8, C.cream, '#cdb878'); steam(cx, 136, 2); box(417, 170, 14, 20, C.cream, C.ink); suit(3, 424, 180, 1, C.red); }
   const half = Math.round(30 * (1 - o * .85)); for (const s of [0, 1]) { const x0 = s ? 432 + (30 - half) : 402; box(x0 + cw, 92, half, 122, '#7a4a2a', '#3d2212'); if (half > 14) { R(x0 + 4 + cw, 98, half - 8, 50, '#22323a'); R(x0 + 4 + cw, 156, half - 8, 52, '#22323a'); for (let j = 0; j < 2; j++) box(x0 + 7 + cw, 128 + j * 60, half - 14, 8, '#5a6e78'); } }
   if (o <= 0) { disc(432 + cw, 152, 4, C.brass); R(431 + cw, 151, 2, 4, Z.wob.cab && Math.sin(NOW * 20) > 0 ? C.red : C.ink); }
+  XF = null;
   if (Z.key === 'pocket') { box(4, 238, 28, 28, C.ink, C.brass); disc(13, 252, 4, C.warn); disc(13, 252, 1, C.ink); R(17, 251, 10, 3, C.warn); R(23, 254, 2, 3, C.warn); R(26, 254, 1, 2, C.warn); }
-  const h = teaNext(); if (h && (Z.hint > 0 || Z.idle > 40)) { const r = h === 'clock' ? [326, 60, 52, 162] : ZHOT[h], on = Math.sin(NOW * 8) > 0 ? C.warn : '#fff'; for (const [a, b, dx, dy] of [[r[0], r[1], 1, 1], [r[0] + r[2], r[1], -1, 1], [r[0], r[1] + r[3], 1, -1], [r[0] + r[2], r[1] + r[3], -1, -1]]) { R(dx > 0 ? a : a - 8, b, 8, 2, on); R(a, dy > 0 ? b : b - 8, 2, 8, on); } }
+  const h = teaNext(); if (h && (Z.hint > 0 || Z.idle > 40)) { const r = ZHOT[h], on = Math.sin(NOW * 8) > 0 ? C.warn : '#fff'; zx(ZG[r[4] || 'main']); for (const [a, b, dx, dy] of [[r[0], r[1], 1, 1], [r[0] + r[2], r[1], -1, 1], [r[0], r[1] + r[3], 1, -1], [r[0] + r[2], r[1] + r[3], -1, -1]]) { R(dx > 0 ? a : a - 8, b, 8, 2, on); R(a, dy > 0 ? b : b - 8, 2, 8, on); } XF = null; }
   box(448, 2, 28, 20, '#2a3a30', '#4f6a5a'); line(457, 7, 466, 16, C.cream, 2); line(466, 7, 457, 16, C.cream, 2); box(450, 244, 24, 22, '#2a3a30', '#4f6a5a'); T('?', 462, 255.5, 13, C.warn, 'center');
 }
 /* ---------- input ---------- */
