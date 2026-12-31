@@ -2,7 +2,7 @@
 /* In Spades (first released as "Sealed in Spades"): a spy casino gelato game for the In Spades brand. Plain canvas, no libraries.
    Art is drawn into a 270px tall pixel buffer and scaled up; text is drawn on top at full resolution.
    Chapters 1 (Spades), 2 (Clubs), 3 (Hearts) and 4 (Diamonds). Flavour names and suits live in FL so they are easy to swap. */
-const VER = 'v14', KEY = 'sealed_in_spades_v1';
+const VER = 'v15', KEY = 'sealed_in_spades_v1';
 const W = 480, H = 270, FONT = '"Jersey 15",system-ui,sans-serif', FS = 1.25;
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const low = document.createElement('canvas'), g = low.getContext('2d');
@@ -166,7 +166,7 @@ const STORY = [
   ['Gala night. The stranger is back. "Churned. Not. Stirred." This time you are ready: an Espresso Martini sorbetto, a cocktail flavour made with coffee. All four of your cocktail flavours are in the display, one for each suit.',
     'Miss Sterling will visit, and so will the stranger. Every agency is in the lobby tonight. Nobody is betting.']];
 const TIPS = [
-  [[{ h: 'How to serve' }, 'Tap things in order and your server walks to each. Red numbers show the queue. Tap the server to cancel them all.', 'Each flavour is a card: A, 2, 3 and so on. Tap Tubs, then the flavours on the customer\'s order, then the customer. A wrong tub goes in the Trash.', { demo: 'serve' }],
+  [[{ h: 'How to serve' }, 'Tap things in order and your server walks to each. Red numbers show the queue.', 'Each flavour is a card: A, 2, 3 and so on. Tap Tubs, then the flavours on the customer\'s order, then the customer. A wrong tub goes in the Trash.', { demo: 'serve' }],
     [{ h: 'How to make gelato' }, 'Tap the Batch freezer and pick a flavour. When it shows !, tap it again to take the tray, then tap the Chiller.', 'Take the tray out while the bar is green and tap the matching pan to refill it. Too early is too soft. Too late and it freezes hard and must go in the Trash.', { demo: 'make' }],
     [{ h: 'Before you open' }, 'Doors open at 20:00. The pans will not last the night, so use the quiet time to get a batch going.', 'Hearts are patience. Happier customers tip more. Tap the floor behind the counter to walk there and wait.']],
   [[{ h: 'New tonight: tastes' }, 'Gianduja, the 3, joins the display. Its pan starts low.', 'Some customers want a taste first. With empty hands tap that flavour, then the customer. A taste gives back a heart, and then they order.', { demo: 'taste' }],
@@ -1074,7 +1074,7 @@ function tap(x, y) {
   if (G.paused) { if (btn) { if (x >= 240) SCENE = 'menu'; G.paused = false; } return; }
   if (y < 28 && x > 440) { G.paused = true; return; }
   if (G.picker) { G.picker = false; for (let i = 0; i < G.ng; i++) if (inR(x, y, pickAt(i), 2)) { G.q.push({ k: 'freezer', f: i }); return; } if (x > 224 && y > 68 && y < 142) return; }
-  const P = G.P; if (Math.abs(x - P.x) < 12 && y > 72 && y < 136 && (P.act || G.q.length)) { G.q = []; if (P.act && P.act.st === 'walk') P.act = null; fx(P.x, P.y - 50, 'Cancelled', C.cream); return; }
+  const P = G.P;
   const t = targetAt(x, y);
   if (t && t.k === 'freezer' && G.fz.st === 'idle' && !G.q.some(a => a.k === 'freezer' && a.f != null) && !(P.act && P.act.a.k === 'freezer' && P.act.a.f != null)) { G.picker = true; return; }
   const a = t || (y >= 88 && y <= 140 ? { k: 'walk', x: Math.max(16, Math.min(464, Math.round(x))) } : null);
